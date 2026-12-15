@@ -1,0 +1,87 @@
+"""Settings dialog must not clip controls at any page.
+
+Regression coverage for the reported cut-off fields: the content column is
+narrow (dialog − 168px sidebar − page margins = 408px at the 620px floor) and
+several form labels are long, so forms used to push their fields past the
+right edge where the horizontal scrollbar is disabled.
+
+Font metrics differ between the offscreen platform (used suite-wide) and real
+Windows, so these asserts are structural and font-independent: forms must
+wrap long-labelled rows, editable row widgets must fit the column width from
+their fixed/minimum widths alone, the dialog must not shrink below its
+design width, and sidebar labels must stay short. Visual confirmation with
+real fonts is a separate manual check.
+"""
+import os
+
+import pytest
+
+pytest.importorskip("PySide6")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication, QFormLayout, QHBoxLayout  # noqa: E402
+
+from pcassistant.core.settings import SettingsStore  # noqa: E402
+from pcassistant.ui.settings_dialog import (SettingsDialog, _ShortcutRow,  # noqa: E402
+                                            _SnippetRow, _TriggerRow)
+
+CONTENT_WIDTH = 620 - 168 - 44          # dialog floor − sidebar − page margins
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    from pcassistant.ui.widgets import clear_caches
+    app = QApplication.instance() or QApplication([])
+    yield app
+    clear_caches()
+
+
+@pytest.fixture()
+def dlg(qapp):
+    d = SettingsDialog(SettingsStore())
+    d.show()
+    qapp.processEvents()
+    yield d
+    d.close()
+    d.deleteLater()
+    qapp.processEvents()
+
+
+def test_all_forms_wrap_instead_of_overflowing(dlg):
+    """Every form must wrap long-labelled rows and let fields grow/shrink."""
+    forms = dlg.findChildren(QFormLayout)
+    assert forms, "expected the dialog's forms to exist"
+    for form in forms:
+        assert form.rowWrapPolicy() == QFormLayout.RowWrapPolicy.WrapLongRows
+        assert form.fieldGrowthPolicy() == QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
+
+
+def test_dialog_never_shrinks_below_its_design_width(dlg):
+    assert dlg.minimumWidth() >= 620
+
+
+def _row_minimum(row) -> int:
+    """Width the row needs from fixed/minimum widths alone (font-independent)."""
+    layout = row.layout()
+    assert isinstance(layout, QHBoxLayout)
+    total = layout.spacing() * max(0, layout.count() - 1)
+    for i in range(layout.count()):
+        w = layout.itemAt(i).widget()
+        if w is not None:
+            total += w.maximumWidth() if w.minimumWidth() == w.maximumWidth() else w.minimumWidth()
+    return total
+
+
+@pytest.mark.parametrize("make_row", [
+    lambda: _ShortcutRow("n", "t", "Ctrl+Alt+Space"),
+    lambda: _SnippetRow(";x", "value", "label"),
+    lambda: _TriggerRow("!t", "terminal", "Terminal"),
+])
+def test_editable_rows_fit_the_content_column(qapp, make_row):
+    assert _row_minimum(make_row()) <= CONTENT_WIDTH
+
+
+def test_sidebar_labels_stay_short(dlg):
+    """Sidebar buttons clip long text (see 'Triggers & shortcuts'); keep labels short."""
+    for btn in dlg._side_btns:
+        assert len(btn.text().strip()) <= 16, btn.text()

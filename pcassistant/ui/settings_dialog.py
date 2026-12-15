@@ -39,17 +39,18 @@ class _ShortcutRow(QWidget):
 
     def __init__(self, name: str = "", target: str = "", hotkey: str = "", kind: str = "app", parent=None):
         super().__init__(parent)
-        self.name = QLineEdit(name); self.name.setPlaceholderText("Name")
+        self.name = QLineEdit(name); self.name.setPlaceholderText("Name"); self.name.setMinimumWidth(36)
         self.kind = QComboBox()
         for k in KINDS:
             self.kind.addItem(KIND_LABELS[k], k)
         self.kind.setCurrentIndex(max(0, self.kind.findData(kind)))
-        self.kind.setFixedWidth(104)
+        self.kind.setFixedWidth(92)
         self.kind.currentIndexChanged.connect(self._sync_placeholder)
         self.target = QLineEdit(target); self.target.setPlaceholderText(self.PLACEHOLDER.get(kind, ""))
+        self.target.setMinimumWidth(36)
         self.keys = QKeySequenceEdit(QKeySequence(hotkey) if hotkey else QKeySequence())
         self.keys.setMaximumSequenceLength(1); self.keys.setToolTip("Global shortcut that opens this")
-        self.keys.setFixedWidth(150)
+        self.keys.setFixedWidth(118)
         browse = QPushButton("…"); browse.setObjectName("secondary"); browse.setFixedWidth(30)
         browse.setToolTip("Choose a file or folder")
         browse.clicked.connect(self._browse)
@@ -91,9 +92,10 @@ class _SnippetRow(QWidget):
     def __init__(self, trigger: str = "", value: str = "", label: str = "", parent=None):
         super().__init__(parent)
         self.trigger = QLineEdit(trigger); self.trigger.setPlaceholderText(";eml")
-        self.trigger.setFixedWidth(110); self.trigger.setMaxLength(24)
+        self.trigger.setFixedWidth(96); self.trigger.setMaxLength(24)
         self.value = QLineEdit(value); self.value.setPlaceholderText("Text to insert")
-        self.label = QLineEdit(label); self.label.setPlaceholderText("Label"); self.label.setFixedWidth(120)
+        self.value.setMinimumWidth(36)
+        self.label = QLineEdit(label); self.label.setPlaceholderText("Label"); self.label.setFixedWidth(96)
         self.remove = QPushButton("×"); self.remove.setObjectName("iconbtn"); self.remove.setFixedWidth(28)
         self.remove.setToolTip("Remove this snippet")
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(6)
@@ -110,16 +112,16 @@ class _TriggerRow(QWidget):
     def __init__(self, pattern: str = "", target: str = "", name: str = "", parent=None):
         super().__init__(parent)
         self.pattern = QLineEdit(pattern); self.pattern.setPlaceholderText("!t")
-        self.pattern.setFixedWidth(100); self.pattern.setMaxLength(32)
+        self.pattern.setFixedWidth(88); self.pattern.setMaxLength(32)
         self.target = QLineEdit(target); self.target.setPlaceholderText("terminal or chrome")
-        self.target.setFixedWidth(200)
+        self.target.setMinimumWidth(56)
         self.name = QLineEdit(name); self.name.setPlaceholderText("Terminal")
-        self.name.setFixedWidth(120)
+        self.name.setFixedWidth(100)
         self.remove = QPushButton("×"); self.remove.setObjectName("iconbtn"); self.remove.setFixedWidth(28)
         self.remove.setToolTip("Remove this trigger pattern")
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(6)
-        row.addWidget(QLabel("!pattern")); row.addWidget(self.pattern, 0); row.addWidget(QLabel("target")); row.addWidget(self.target, 1)
-        row.addWidget(QLabel("name")); row.addWidget(self.name); row.addWidget(self.remove)
+        row.addWidget(self.pattern, 0); row.addWidget(self.target, 1)
+        row.addWidget(self.name); row.addWidget(self.remove)
 
     def data(self) -> dict:
         return {"pattern": self.pattern.text().strip(), "target": self.target.text().strip(),
@@ -162,7 +164,7 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.store, self._test_ai, self.file_plugin = store, test_ai, file_plugin
         self._start_page = page          # the loop below reuses `page` for each page widget
-        self.setWindowTitle("Settings"); self.setModal(True); self.setMinimumWidth(560)
+        self.setWindowTitle("Settings"); self.setModal(True); self.setMinimumWidth(620)
         self.setMaximumWidth(700)
         self.setStyleSheet(theme.QSS)
         self._dark_palette()
@@ -173,7 +175,7 @@ class SettingsDialog(QDialog):
         self.hotkey = QKeySequenceEdit(); self.hotkey.setMaximumSequenceLength(1)
         self.hotkey_text = QLineEdit(s.hotkey); self.hotkey_text.setPlaceholderText("e.g. Alt+Space or Ctrl+Alt+Space")
         self.hotkey.keySequenceChanged.connect(lambda seq: seq.count() and self.hotkey_text.setText(qt_to_spec(seq)))
-        self.hotkey_msg = QLabel(""); self.hotkey_msg.setObjectName("muted")
+        self.hotkey_msg = QLabel(""); self.hotkey_msg.setObjectName("muted"); self.hotkey_msg.setWordWrap(True)
         self.login = QCheckBox("Start with Windows"); self.login.setChecked(s.run_at_login)
         self.sounds = QCheckBox("Play subtle sounds"); self.sounds.setChecked(s.sounds_enabled)
         self.sounds.setToolTip("Quiet cues for opening, closing, copying, launching and errors.")
@@ -308,7 +310,7 @@ class SettingsDialog(QDialog):
         self.ai_msg = QLabel(""); self.ai_msg.setObjectName("muted"); self.ai_msg.setWordWrap(True)
         kr = QHBoxLayout(); kr.addWidget(self.key, 1); kr.addWidget(self.test_btn)
         f3.addRow("", self.ai_on); f3.addRow("API key", kr); f3.addRow("Model", self.model); f3.addRow("", self.ai_msg)
-        hint = QLabel("A question is only sent when you press Enter on the Ask row."); hint.setObjectName("muted"); f3.addRow("", hint)
+        hint = QLabel("A question is only sent when you press Enter on the Ask row."); hint.setObjectName("muted"); hint.setWordWrap(True); f3.addRow("", hint)
         self.clip_limit = QSpinBox(); self.clip_limit.setRange(10, 500)
         self.clip_limit.setValue(max(10, int(getattr(s, "clipboard_limit", 150))))
         self.clip_sens = QLineEdit(); self.clip_sens.setText(" ".join(getattr(s, "clipboard_sensitive", []) or []))
@@ -458,7 +460,7 @@ class SettingsDialog(QDialog):
                  ("Search & index", "search", (g4,)),
                  ("AI", "ai", (g3,)),
                  ("Privacy", "privacy", (g2,)),
-                 ("Triggers & shortcuts", "triggers", (g_trig, g5)),
+                 ("Triggers", "triggers", (g_trig, g5)),
                  ("Snippets", "snippets", (g6,)),
                  ("Advanced", "advanced", (g7,)))
         glyphs = {"general": "gear", "appearance": "sparkle", "search": "search", "ai": "bolt",
@@ -508,6 +510,11 @@ class SettingsDialog(QDialog):
         right.addWidget(self.stack, 1); right.addLayout(btns)
         lay = QHBoxLayout(self); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(0)
         lay.addWidget(side); lay.addLayout(right, 1)
+        # The content column is narrow (dialog − sidebar); let long-labelled rows wrap
+        # their field onto its own line instead of pushing it past the right edge.
+        for form in self.findChildren(QFormLayout):
+            form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+            form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self._scroll, self._body = self.stack, self.stack
 
     def _show_page(self, index: int) -> None:
@@ -587,7 +594,7 @@ class SettingsDialog(QDialog):
         scr = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         avail = scr.availableGeometry()
         h = max(420, min(580, int(avail.height() * 0.88)))
-        self.resize(620, h)
+        self.resize(640, h)
         self.move(avail.center().x() - self.width() // 2, avail.top() + (avail.height() - h) // 2)
 
     def showEvent(self, e):
