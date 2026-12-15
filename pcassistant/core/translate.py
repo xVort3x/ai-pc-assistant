@@ -1,12 +1,8 @@
-"""/t translator helpers. Pure (no Qt, no network) so the language logic is testable.
-
-    /t <text>            non-English text is translated to English automatically;
-                         English text asks which language you want
-    /t to french <text>  skips the question and translates straight into that language
-    /t                   uses the text on the clipboard
+"""Translator helpers. Pure (no Qt, no network) so the language logic is testable.
 
 Language detection is a deliberate local heuristic (script + common-word ratio): it decides
-*English or not* instantly and offline. Gemini then detects the actual source language when it translates.
+*English or not* instantly and offline. The translation engine then detects the actual
+source language when it translates.
 """
 from __future__ import annotations
 
@@ -32,33 +28,9 @@ for _name, _code in LANGUAGES:
     _BY_KEY[_code.casefold()] = _name
 _BY_KEY.update(_ALIASES)
 
-_CMD = re.compile(r"^/t(?:\s+(?P<rest>.*))?$", re.I | re.S)
-_TO = re.compile(r"^(?:to|into|in)\s+(?P<lang>[A-Za-z()\-]+(?:\s+[A-Za-z()\-]+)?)\b\s*:?\s*(?P<text>.*)$", re.S | re.I)
-
-
 def resolve_language(token: str) -> str | None:
     """'fr', 'French' or 'french' -> 'French'. None when it isn't a language we know."""
     return _BY_KEY.get(token.strip().casefold())
-
-
-def parse_translate(query: str) -> tuple[str, str] | None:
-    """-> (text, language). `language` is "" unless the user named one ("/t to french hello").
-    None when the query is not a /t command."""
-    m = _CMD.match(query.strip())
-    if m is None:
-        return None
-    rest = (m.group("rest") or "").strip()
-    t = _TO.match(rest)
-    if t:
-        words = t.group("lang").split()
-        for n in (2, 1):
-            if len(words) >= n:
-                lang = resolve_language(" ".join(words[:n]))
-                if lang:
-                    leftover = " ".join(words[n:])
-                    text = (leftover + " " + t.group("text")).strip()
-                    return text, lang
-    return rest, ""
 
 
 # Common English words: enough to tell English from other Latin-script languages without a network call.
@@ -115,13 +87,6 @@ def looks_english(text: str) -> bool:
     if hits:
         return True
     return len(words) >= 3
-
-
-def target_for(text: str, explicit: str = "") -> str:
-    """The language to translate into, or "" when the user must be asked (English input, no language named)."""
-    if explicit:
-        return explicit
-    return "" if looks_english(text) else "English"
 
 
 def matches(filter_text: str, names: list[str] | None = None) -> list[str]:

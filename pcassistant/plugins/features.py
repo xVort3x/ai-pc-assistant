@@ -10,15 +10,20 @@ class FeaturesPlugin(Plugin):
     """Makes every feature of the launcher findable by typing its name."""
 
     name = "features"
-    # A feature is the safety net, not the answer: an app, file or window with the same name
-    # always ranks above it, so "code" still opens Code Blocks before it offers Calculator.
+    # Searching a feature BY NAME puts it first ("calculator" opens our Calculator,
+    # ahead of the Windows app). A merely fuzzy mention stays a safety net below
+    # real matches, so "code" still opens Code Blocks before it offers Calculator.
     MAX_SCORE = 55.0
 
     def search(self, query: str, ctx: SearchContext) -> list[Result]:
-        return [Result(title=f.title, subtitle=f.subtitle, kind=Kind.FEATURE,
-                       action=ActionType.OPEN_FEATURE, target=f.id, badge="Feature",
-                       score=min(score, self.MAX_SCORE), details={"glyph": f.glyph})
-                for score, f in features.match(query)]
+        out = []
+        for score, f in features.match(query):
+            tier = features.name_tier(query, f)
+            out.append(Result(title=f.title, subtitle=f.subtitle, kind=Kind.FEATURE,
+                              action=ActionType.OPEN_FEATURE, target=f.id, badge="Feature",
+                              score=tier if tier else min(score, self.MAX_SCORE),
+                              details={"glyph": f.glyph}))
+        return out
 
     def home(self, ctx: SearchContext) -> list[Result]:
         """Two of them on the empty home view: features are the part people never find."""

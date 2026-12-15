@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QPlainTex
 from ..core.translate import LANGUAGES, looks_english
 from . import icons, theme
 from .glass import RADIUS
-from .panel_anim import slide_in
+from .panel_anim import make_movable, slide_in
 from .placement import quicklook_position
 from .widgets import panel_paint
 
@@ -24,9 +24,9 @@ MAX_CHARS = 5000                       # Google's own limit for one request
 AUTO = "auto"
 _CODES = {name: code for name, code in LANGUAGES}
 _NAMES = {code: name for name, code in LANGUAGES}
-# Region-aware default: this launcher is set up in Kenya, so English goes out into Swahili
-# and anything else comes back as English, unless the user picks otherwise.
-DEFAULT_TARGET = "Swahili"
+# The default target language is English: whatever the source, text comes back
+# in English unless the user picks otherwise.
+DEFAULT_TARGET = "English"
 
 
 class _Pane(QWidget):
@@ -52,7 +52,7 @@ class TranslatePanel(QWidget):
     """The translator window. Made on first use; the launcher wires the callbacks."""
 
     def __init__(self, parent=None):
-        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        super().__init__(None, Qt.WindowType.FramelessWindowHint)   # independent top-level window
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Translator - AI PC Assistant")
         self.setStyleSheet(theme.QSS)
@@ -73,7 +73,7 @@ class TranslatePanel(QWidget):
         body = QWidget(self); root.addWidget(body)
         lay = QVBoxLayout(body); lay.setContentsMargins(16, 12, 16, 12); lay.setSpacing(10)
 
-        head = QHBoxLayout(); head.setSpacing(8)
+        head_w = QWidget(); head = QHBoxLayout(head_w); head.setContentsMargins(0, 0, 0, 0); head.setSpacing(8)
         title = QLabel("Translate"); title.setStyleSheet(theme.css("QLabel { font-size: 14px; font-weight: 600; }"))
         self.engine_lab = QLabel("Google Translate"); self.engine_lab.setObjectName("muted")
         head.addWidget(title); head.addWidget(self.engine_lab); head.addStretch()
@@ -81,7 +81,8 @@ class TranslatePanel(QWidget):
         close.setCursor(Qt.CursorShape.PointingHandCursor)
         close.clicked.connect(self.hide)
         head.addWidget(close)
-        lay.addLayout(head)
+        lay.addWidget(head_w)
+        make_movable(self, [head_w], grip=True)
 
         # ---- the two language bars, with the swap arrow between them
         bars = QHBoxLayout(); bars.setSpacing(8)
@@ -128,7 +129,7 @@ class TranslatePanel(QWidget):
         acts.addWidget(self.copy_btn); acts.addWidget(self.speak_btn)
         lay.addLayout(acts)
 
-        self.setFixedWidth(WIDTH)
+        self.setMinimumWidth(WIDTH)
 
     def _combo(self, auto: bool) -> QComboBox:
         c = QComboBox()
@@ -267,6 +268,12 @@ class TranslatePanel(QWidget):
             code = _CODES.get(target) or _CODES.get(
                 DEFAULT_TARGET if looks_english(seed) else "English", "en")
             self.dst_combo.setCurrentIndex(self.dst_combo.findData(code))
+        if self.isVisible():
+            self.raise_(); self.activateWindow()
+            self.left.box.setFocus()
+            if seed:
+                self._request()
+            return
         self.adjustSize()
         self.resize(WIDTH, HEIGHT)
         screen = QGuiApplication.primaryScreen()

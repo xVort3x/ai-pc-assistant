@@ -92,5 +92,26 @@ def match(query: str, limit: int = MAX_ROWS) -> list[tuple[float, Feature]]:
     return hits[:limit]
 
 
+EXACT_SCORE = 950.0          # the query IS the feature's name: it wins outright
+PREFIX_SCORE = 800.0         # the query is the start of the name ("calc" on the way to "calculator")
+
+
+def name_tier(query: str, f: Feature) -> float:
+    """Priority score when `query` names this feature (title or keyword), else 0.
+
+    Searching "calculator" must surface our Calculator first — ahead of the
+    Windows Calculator app — and likewise for every other surface by name.
+    """
+    q = " ".join((query or "").split()).casefold()
+    if len(q) < 2:
+        return 0.0
+    names = [f.title.casefold()] + [k.casefold() for k in f.keywords]
+    if q in names:
+        return EXACT_SCORE
+    if len(q) >= 3 and any(n.startswith(q) for n in names):
+        return PREFIX_SCORE
+    return 0.0
+
+
 def ids() -> frozenset[str]:
     return frozenset(_BY_ID)

@@ -422,8 +422,8 @@ class NotesPanel(QWidget):
     def __init__(self, store: NoteStore, settings=None):
         # A floating window: it lives above the app you are working in, it is moved
         # with the mouse and it can be resized, just like the other panels.
-        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
-                         | Qt.WindowType.WindowStaysOnTopHint)
+        super().__init__(None, Qt.WindowType.FramelessWindowHint
+                         | Qt.WindowType.WindowStaysOnTopHint)   # independent top-level window
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setMinimumSize(MIN_W, MIN_H)
         self.resize(WIDTH, HEIGHT)

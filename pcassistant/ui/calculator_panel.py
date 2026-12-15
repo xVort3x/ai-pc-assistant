@@ -16,7 +16,7 @@ from ..core import calcwords
 from ..plugins.calculator import CalcError, evaluate, format_number
 from . import theme
 from .glass import RADIUS
-from .panel_anim import slide_in
+from .panel_anim import make_movable, slide_in
 from .placement import quicklook_position
 from .widgets import panel_paint
 
@@ -36,7 +36,7 @@ class CalculatorPanel(QWidget):
     """A small always-on-top calculator, opened from the launcher or its own key."""
 
     def __init__(self, parent=None):
-        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        super().__init__(None, Qt.WindowType.FramelessWindowHint)   # independent top-level window
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFixedWidth(WIDTH)
         self.setWindowTitle("Calculator - AI PC Assistant")
@@ -53,7 +53,7 @@ class CalculatorPanel(QWidget):
         root.addWidget(body)
         lay = QVBoxLayout(body); lay.setContentsMargins(14, 12, 14, 12); lay.setSpacing(8)
 
-        head = QHBoxLayout(); head.setSpacing(6)
+        head_w = QWidget(); head = QHBoxLayout(head_w); head.setContentsMargins(0, 0, 0, 0); head.setSpacing(6)
         title = QLabel("Calculator"); title.setObjectName("muted")
         head.addWidget(title); head.addStretch(1)
         self.copy_btn = QPushButton("Copy"); self.copy_btn.setObjectName("quicktool")
@@ -63,7 +63,8 @@ class CalculatorPanel(QWidget):
         close.setCursor(Qt.CursorShape.PointingHandCursor)
         close.clicked.connect(self.hide)
         head.addWidget(self.copy_btn); head.addWidget(close)
-        lay.addLayout(head)
+        lay.addWidget(head_w)
+        make_movable(self, [head_w])
 
         self.history = QLabel(""); self.history.setObjectName("muted")
         self.history.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -182,8 +183,17 @@ class CalculatorPanel(QWidget):
         panel_paint(self, None, "solid", RADIUS)
 
     def show_at(self, anchor: QRect | None = None, seed: str = "") -> None:
-        """Open under the launcher (or wherever `anchor` says), optionally with a sum waiting."""
+        """Open under the launcher (or wherever `anchor` says), optionally with a sum waiting.
+
+        Already open: just raise it where it is — an independent window keeps
+        the place (and size) the user put it.
+        """
         self._preview()
+        if self.isVisible():
+            self.raise_(); self.activateWindow(); self.field.setFocus()
+            if seed:
+                self.field.setText(seed); self.field.selectAll()
+            return
         self.adjustSize()
         screen = QGuiApplication.primaryScreen()
         avail = screen.availableGeometry() if screen else QRect(0, 0, 1280, 800)

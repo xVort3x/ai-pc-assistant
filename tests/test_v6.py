@@ -42,13 +42,12 @@ def test_slash_c_is_a_clipboard_command(tmp_path):
     assert p.search("/c", SearchContext())[0].target == "hello world"
 
 
-def test_t_rows_point_at_google_and_need_no_key():
-    ai = AskAIPlugin(lambda: Settings(), lambda: False)          # no key at all
-    row = ai.search("/t hola, ¿cómo estás?", SearchContext())[0]
-    assert row.details["auto_translate"] is True and row.details["target"] == "English"
-    assert row.badge == "Translate" and "Google Translate" in row.subtitle
-    english = ai.search("/t how are you today", SearchContext())[0]
-    assert english.details["target"] == "" and "pick the language" in english.subtitle
+def test_slash_t_is_no_longer_a_command():
+    """The /t launcher prefix was removed; the translator opens as a feature instead."""
+    ai = AskAIPlugin(lambda: Settings(), lambda: False)
+    rows = ai.search("/t hola", SearchContext())
+    assert all(r.badge != "Translate" for r in rows)
+    assert all(not r.details.get("auto_translate") for r in rows)
 
 
 @pytest.fixture(scope="module")
@@ -86,13 +85,12 @@ def test_alt_v_opens_clipboard_history(ui6):
     assert any(r.result and r.result.title == "copied earlier" for r in w.model.rows)
 
 
-def test_english_t_opens_the_translator_window(ui6, monkeypatch):
+def test_english_seed_opens_the_translator_window(ui6, monkeypatch):
     from pcassistant.core import gtranslate
     monkeypatch.setattr(gtranslate, "translate",
                         lambda text, target, source="auto", key="": (f"[{target}] {text}", "en"))
     w, _svc, _seen = ui6
-    w.edit.setText("/t good morning my friend"); w._refresh()
-    QTest.keyClick(w.edit, Qt.Key.Key_Return)
+    w._open_translator("good morning my friend")
     assert w.translate.isVisible()
     assert w.translate.left.box.toPlainText() == "good morning my friend"
     assert w.translate.right.box.toPlainText().startswith("[")
@@ -105,8 +103,7 @@ def test_escape_closes_the_translator(ui6, monkeypatch):
     monkeypatch.setattr(gtranslate, "translate",
                         lambda text, target, source="auto", key="": ("hola", "en"))
     w, _svc, _seen = ui6
-    w.edit.setText("/t good morning my friend"); w._refresh()
-    QTest.keyClick(w.edit, Qt.Key.Key_Return)
+    w._open_translator("good morning my friend")
     assert w.translate.isVisible()
     QTest.keyClick(w.translate, Qt.Key.Key_Escape)
     assert not w.translate.isVisible()

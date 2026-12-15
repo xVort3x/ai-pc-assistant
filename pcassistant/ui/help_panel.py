@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QScroll
 
 from . import icons, theme
 from .glass import RADIUS
-from .panel_anim import slide_in
+from .panel_anim import make_movable, slide_in
 from .placement import clamp_panel, help_position
 from .widgets import panel_paint
 
@@ -55,7 +55,6 @@ SECTIONS: list[tuple[str, list[tuple[str, str]]]] = [
         ("Clipboard command", "/c"),
         ("Quick AI", "Tab"),
         ("Ask Gemini", "/g"),
-        ("Translate (pick from/to)", "/t"),
         ("Summarize", "/sum"),
         ("Explain", "/explain"),
         ("Translate to English", "/translate"),
@@ -201,16 +200,15 @@ class HelpPanel(QWidget):
     MARGINS = 44                   # 22 px on each side
 
     def __init__(self):
-        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
-                         | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowDoesNotAcceptFocus)
+        super().__init__(None, Qt.WindowType.FramelessWindowHint)   # independent top-level window
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setWindowTitle("Help — AI PC Assistant")
         self.setStyleSheet(theme.QSS)
         self.backdrop, self.mode = None, "solid"
         self.on_close = None
         self._body: QWidget | None = None
         self._two_columns = True
-        self.setFixedWidth(self.MIN_WIDTH)
+        self.setMinimumWidth(self.MIN_WIDTH)
         self._build()
 
     def paintEvent(self, _e):
@@ -219,7 +217,7 @@ class HelpPanel(QWidget):
     def _build(self):
         lay = QVBoxLayout(self); lay.setContentsMargins(22, 20, 22, 14); lay.setSpacing(12)
 
-        head = QHBoxLayout(); head.setSpacing(12)
+        head_w = QWidget(); head = QHBoxLayout(head_w); head.setContentsMargins(0, 0, 0, 0); head.setSpacing(12)
         icon = QLabel(); icon.setPixmap(icons.glyph("mark", 26, theme.ACCENT))
         col = QVBoxLayout(); col.setSpacing(1)
         title = QLabel("Keyboard shortcuts and tips")
@@ -235,7 +233,8 @@ class HelpPanel(QWidget):
         close.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         close.clicked.connect(self._close_clicked)
         head.addWidget(icon); head.addLayout(col, 1); head.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)
-        lay.addLayout(head)
+        lay.addWidget(head_w)
+        make_movable(self, [head_w], grip=True)
 
         sep = QFrame(); sep.setObjectName("sep"); sep.setFixedHeight(1)
         lay.addWidget(sep)
@@ -320,6 +319,9 @@ class HelpPanel(QWidget):
             self.hide()
 
     def show_help(self, main: QRect, animate: bool = False):
+        if self.isVisible():                     # already open: raise it where it is
+            self.raise_(); self.activateWindow(); self.update()
+            return
         scr = QGuiApplication.screenAt(main.center()) or QGuiApplication.primaryScreen()
         avail = scr.availableGeometry()
         self._fit_panel(avail)

@@ -5,7 +5,6 @@
     /sum <text>        summarize text (also /summarize); `/sum` alone summarizes the clipboard
     /explain <text>    explain text or code (also explain: <text>); clipboard when empty
     /translate <text>  translate text (also translate: <text>); clipboard when empty
-    /t <text>          opens the translator window; Google does the translation
 
 Nothing is sent anywhere until the user presses Enter on the row.
 """
@@ -19,7 +18,6 @@ from ..core.gemini import looks_like_question
 from ..core.models import ActionType, Kind, Result, SearchContext
 from ..core.plugin_api import Plugin
 from ..core.settings import Settings
-from ..core.translate import target_for
 from ..plugins.calculator import looks_like_math
 
 _ASK = re.compile(r"^/(?:g|ask|gemini)(?:\s+(?P<q>.*))?$", re.I | re.S)
@@ -27,7 +25,6 @@ _FIX = re.compile(r"^(?:/fix|fix:)(?:\s+(?P<t>.*))?$", re.I | re.S)
 _SUM = re.compile(r"^(?:/sum(?:marize|marise|mary)?|summari[sz]e:)(?:\s+(?P<t>.*))?$", re.I | re.S)
 _EXPLAIN = re.compile(r"^(?:/explain|explain:)(?:\s+(?P<t>.*))?$", re.I | re.S)
 _TRANSLATE = re.compile(r"^(?:/translate|translate:)(?:\s+(?P<t>.*))?$", re.I | re.S)
-_AUTO_TRANSLATE = re.compile(r"^/t(?:\s+(?P<t>.*))?$", re.I | re.S)
 
 _TITLES = {
     "fix": ("Fix grammar of “{text}”", "Fix grammar of the text on your clipboard"),
@@ -42,8 +39,7 @@ def parse_command(q: str) -> tuple[str, str] | None:
     m = _ASK.match(q.strip())
     if m:
         return "ask", (m.group("q") or "").strip()
-    for mode, pattern in (("fix", _FIX), ("sum", _SUM), ("explain", _EXPLAIN), ("translate", _TRANSLATE),
-                          ("translate_auto", _AUTO_TRANSLATE)):
+    for mode, pattern in (("fix", _FIX), ("sum", _SUM), ("explain", _EXPLAIN), ("translate", _TRANSLATE)):
         m = pattern.match(q.strip())
         if m:
             return mode, (m.group("t") or "").strip()
@@ -85,8 +81,6 @@ class AskAIPlugin(Plugin):
                               action=ActionType.ASK_AI, target="", badge="Gemini", score=900.0,
                               details={"query": "", "mode": "ask"})
             row = self._ask_row(text, "ask")
-        elif mode == "translate_auto":
-            row = self._auto_translate_row(text)
         else:
             with_text, empty = _TITLES[mode]
             title = with_text.format(text=text) if text else empty
@@ -98,13 +92,4 @@ class AskAIPlugin(Plugin):
                              details={"query": text, "mode": mode, "use_clipboard": not text})
         return replace(row, score=900.0)             # an explicit command outranks everything else
 
-    def _auto_translate_row(self, text: str) -> Result:
-        """`/t`: Enter opens the translator window; Google does the work, so no key is needed."""
-        target = target_for(text) if text else ""
-        title = f"Translate “{text}”" if text else "Translate clipboard text"
-        subtitle = (f"Google Translate · into {target}" if target
-                    else "Google Translate · pick the language in the window")
-        return Result(title=title, subtitle=subtitle, kind=Kind.AI, action=ActionType.ASK_AI, target=text,
-                      badge="Translate", score=0.0,
-                      details={"query": text, "mode": "translate", "use_clipboard": not text,
-                               "auto_translate": True, "target": target})
+

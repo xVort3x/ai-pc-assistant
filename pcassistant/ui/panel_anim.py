@@ -5,8 +5,72 @@ windows only need a restrained "settle into place" move so they don't pop into e
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QPoint, QVariantAnimation
-from PySide6.QtWidgets import QGraphicsOpacityEffect, QWidget
+from PySide6.QtCore import QEvent, QEasingCurve, QObject, QPoint, QVariantAnimation, Qt
+from PySide6.QtWidgets import (QAbstractButton, QAbstractSlider, QComboBox, QGraphicsOpacityEffect,
+                               QLineEdit, QScrollBar, QSizeGrip, QTextEdit, QWidget)
+
+
+# ----------------------------------------------------------------- movable windows
+_INTERACTIVE = (QAbstractButton, QLineEdit, QComboBox, QTextEdit, QAbstractSlider, QScrollBar)
+
+
+class _DragFilter(QObject):
+    """Press-drag anywhere non-interactive in the handles moves the window 1:1.
+
+    The grab offset is respected (the window stays where you took hold of it),
+    and the mouse is grabbed for the drag so fast moves don't lose the window.
+    """
+
+    def __init__(self, window: QWidget):
+        super().__init__(window)
+        self.window = window
+        self._offset: QPoint | None = None
+        self._grip: QSizeGrip | None = None
+
+    def eventFilter(self, obj, event) -> bool:
+        kind = event.type()
+        if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            if isinstance(obj, _INTERACTIVE):
+                return False
+            self._offset = event.globalPosition().toPoint() - self.window.pos()
+            self.window.raise_()
+            self.window.grabMouse()
+            return False
+        if kind == QEvent.Type.MouseMove and self._offset is not None:
+            if event.buttons() & Qt.MouseButton.LeftButton:
+                self.window.move(event.globalPosition().toPoint() - self._offset)
+                return True
+            return False
+        if kind == QEvent.Type.MouseButtonRelease and self._offset is not None:
+            self._offset = None
+            self.window.releaseMouse()
+            return False
+        if kind == QEvent.Type.Resize and self._grip is not None and obj is self.window:
+            self._grip.move(max(0, obj.width() - self._grip.width()),
+                            max(0, obj.height() - self._grip.height()))
+        return False
+
+
+def make_movable(window: QWidget, handles, grip: bool = False) -> _DragFilter:
+    """Make a frameless top-level `window` draggable by `handles` (header widgets).
+
+    Dragging starts on any non-interactive part of a handle (labels, empty
+    header space); buttons/fields in the header keep working normally. With
+    `grip`, a resize grip is pinned to the window's bottom-right corner.
+    """
+    filt = _DragFilter(window)
+    targets = [window]
+    for handle in handles:
+        handle.setCursor(Qt.CursorShape.OpenHandCursor)
+        targets.append(handle)
+        targets.extend(w for w in handle.findChildren(QWidget) if not isinstance(w, _INTERACTIVE))
+    for w in targets:
+        w.installEventFilter(filt)
+    if grip:
+        filt._grip = QSizeGrip(window)
+        filt._grip.move(max(0, window.width() - filt._grip.width()),
+                        max(0, window.height() - filt._grip.height()))
+    return filt
 
 
 def slide_in(widget: QWidget, target: QPoint, animate: bool, dy: int = 10, duration: int = 180) -> None:

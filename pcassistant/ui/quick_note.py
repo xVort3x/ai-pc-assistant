@@ -134,8 +134,8 @@ class QuickNoteWindow(QWidget):
     on_open_in_notes = None                       # set by the launcher: opens the full panel
 
     def __init__(self, store: NoteStore):
-        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
-                              | Qt.WindowType.WindowStaysOnTopHint)
+        super().__init__(None, Qt.WindowType.FramelessWindowHint
+                              | Qt.WindowType.WindowStaysOnTopHint)   # independent top-level window
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFixedSize(WIDTH, HEIGHT)
         self.setStyleSheet(theme.QSS)

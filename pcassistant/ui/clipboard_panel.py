@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButt
 from ..core.clipboard import ClipItem, ClipboardHistory
 from . import icons, theme
 from .glass import RADIUS
-from .panel_anim import slide_in
+from .panel_anim import make_movable, slide_in
 from .placement import quicklook_position
 from .widgets import panel_paint
 
@@ -243,9 +243,9 @@ class ClipboardPanel(QWidget):
     """The clipboard history window."""
 
     def __init__(self, history: ClipboardHistory, parent=None):
-        super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        super().__init__(None, Qt.WindowType.FramelessWindowHint)   # independent top-level window
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setFixedWidth(WIDTH)
+        self.setMinimumWidth(WIDTH)
         self.setWindowTitle("Clipboard history — AI PC Assistant")
         self.setStyleSheet(theme.QSS)
         self.history = history
@@ -282,6 +282,7 @@ class ClipboardPanel(QWidget):
         box.addWidget(logo); box.addWidget(sep); box.addWidget(self.search, 1); box.addWidget(self.clear_btn)
         head.addWidget(self.field, 1)
         lay.addLayout(head)
+        make_movable(self, [self.field], grip=True)   # drag by the header; the field itself still types
 
         # ---- type chips, above the history
         self._kind = "All"
@@ -483,6 +484,10 @@ class ClipboardPanel(QWidget):
         super().keyPressEvent(e)
 
     def show_history(self, anchor: QRect | None = None) -> None:
+        if self.isVisible():                     # already open: raise it where it is
+            self.raise_(); self.activateWindow()
+            self.search.setFocus(); self.search.selectAll()
+            return
         scr = QGuiApplication.primaryScreen()
         avail = scr.availableGeometry()
         pos = quicklook_position(anchor or avail, self.size(), avail)

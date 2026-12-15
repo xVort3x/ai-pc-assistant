@@ -862,7 +862,7 @@ class LauncherWindow(QWidget):
             name, color = "snippet", theme.ACCENT
         elif q.startswith(("clip", "/c", "paste")):
             name, color = "clipboard", theme.ACCENT
-        elif q.startswith(("/t", "translate")):
+        elif q.startswith("translate"):
             name, color = "translate", theme.ACCENT
         elif self.mode is Mode.FILES:
             name, color = "folder", theme.ACCENT
@@ -1186,10 +1186,7 @@ class LauncherWindow(QWidget):
                 self._set_mode(Mode.FILES, refresh=False)
             self._browse(out.message)
         elif st is Status.ASK:
-            if out.data.get("auto_translate"):
-                self._translate_auto(out.message, out.data)
-            else:
-                self._ask(out.message, out.data.get("mode", "ask"), bool(out.data.get("use_clipboard")))
+            self._ask(out.message, out.data.get("mode", "ask"), bool(out.data.get("use_clipboard")))
         elif st is Status.SETTINGS:
             self.open_settings()
         elif st is Status.FEATURE:
@@ -1278,8 +1275,8 @@ class LauncherWindow(QWidget):
         self._toast(message, 6000)
 
     def _dismiss(self, animate: bool = True, sound: bool = True):
-        self.popup.hide(); self.details.hide(); self.preview.hide(); self.help.hide()
-        self.translate.hide(); self.bubble.hide()
+        self.popup.hide(); self.details.hide(); self.preview.hide()
+        self.bubble.hide()                       # translator/help/calculator stay open: they are independent windows
         self._details_on = self._preview_on = False
         if self._ql_path:
             self._close_quicklook()             # the preview goes away with the launcher
@@ -1404,7 +1401,6 @@ class LauncherWindow(QWidget):
     def _hide_now(self) -> None:
         self._intro_anim.stop(); self._outro_anim.stop()
         self._closing = False
-        self.help.hide()
         self.hide()
         self.setWindowOpacity(1.0)
         self._release_size()
@@ -1810,19 +1806,6 @@ class LauncherWindow(QWidget):
         fade_in(self.answer_page, self._animate, 150)
         self.ai.submit(self._ai_gen, client, question, mode)
 
-    def _translate_auto(self, text: str, data: dict):
-        """`/t`: open the translator with the text (or the clipboard) and start on it.
-
-        Google works out the source language itself, so the old "which language is this?"
-        question is gone; `/t to french ...` still lands on the named language.
-        """
-        if not text.strip():
-            text = QGuiApplication.clipboard().text()
-        if not text.strip():
-            self._toast(self._EMPTY_HINTS["translate"], 2500)
-            return
-        self._open_translator(text.strip(), str(data.get("target") or ""))
-
     def _open_translator(self, seed: str = "", target: str = ""):
         """The translator window, seeded with `seed` when a feature or a shortcut opened it."""
         self._translate_gen += 1                 # any answer still in flight is now stale
@@ -1962,9 +1945,6 @@ class LauncherWindow(QWidget):
         }.get(arg)
         if opener is not None:
             opener()
-            return True
-        if arg == "translator":                    # the panel lands in the next milestone; /t works now
-            self.summon(query="/t ")
             return True
         self._toast(f"{f.title} isn't wired up yet.", 2400)
         return False
@@ -2286,7 +2266,7 @@ class LauncherWindow(QWidget):
         if resume_box is None:
             self.setWindowOpacity(1.0)
             self._set_content_alpha(1.0, drop=True)
-        self.popup.hide(); self.help.hide(); self.bubble.hide()
+        self.popup.hide(); self.bubble.hide()
         self._ai_gen += 1; self.stack.setCurrentIndex(0)
         self._set_mode(Mode.APPS, refresh=False)
         self._ql_pending = ""                      # a fresh session always opens a new preview
