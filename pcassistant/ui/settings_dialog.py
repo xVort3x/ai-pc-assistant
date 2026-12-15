@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QColor, QCursor, QGuiApplication, QKeySequence, QPalette, QStandardItem
+from PySide6.QtGui import QColor, QCursor, QFont, QGuiApplication, QKeySequence, QPalette, QStandardItem
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
                                QKeySequenceEdit, QLabel, QLineEdit, QPushButton, QScrollArea, QSpinBox,
                                QStackedWidget, QVBoxLayout, QWidget, QListWidget, QListWidgetItem, QAbstractItemView, QMessageBox)
@@ -399,11 +399,6 @@ class SettingsDialog(QDialog):
         xl.addWidget(self.excl_edit); xl.addLayout(xr)
         l4.addWidget(excl_box)
         
-        note = QLabel("Your own index answers first; Everything, Raycast's recent files and Windows Search "
-                      "take over when it can't. Nothing leaves this PC.")
-        note.setObjectName("muted"); note.setWordWrap(True)
-        l4.addWidget(note)
-        
         self._refresh_own_index_stats()
         note = QLabel("Your own index answers first; Everything, Raycast's recent files and Windows Search take over when it can't. Nothing leaves this PC.")
         note.setObjectName("muted"); note.setWordWrap(True)
@@ -491,6 +486,9 @@ class SettingsDialog(QDialog):
             self._page_ids.append(page_id)
             page = QWidget(); pl = QVBoxLayout(page); pl.setContentsMargins(22, 18, 22, 12); pl.setSpacing(12)
             heading = QLabel(name); heading.setStyleSheet("font-size:18px;font-weight:700;")
+            head_font = heading.font()                 # large text tracks tighter (Apple §15)
+            head_font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 97.0)
+            heading.setFont(head_font)
             pl.addWidget(heading)
             for w in groups:
                 pl.addWidget(w)
@@ -512,9 +510,18 @@ class SettingsDialog(QDialog):
         lay.addWidget(side); lay.addLayout(right, 1)
         # The content column is narrow (dialog − sidebar); let long-labelled rows wrap
         # their field onto its own line instead of pushing it past the right edge.
+        # Labels sit right-aligned against their fields (proximity = relationship),
+        # with deliberate row rhythm; group titles track slightly tighter.
         for form in self.findChildren(QFormLayout):
             form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
             form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+            form.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
+            form.setVerticalSpacing(10)
+            form.setHorizontalSpacing(14)
+        for group in self.findChildren(QGroupBox):
+            group_font = group.font()
+            group_font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 98.0)
+            group.setFont(group_font)
         self._scroll, self._body = self.stack, self.stack
 
     def _show_page(self, index: int) -> None:

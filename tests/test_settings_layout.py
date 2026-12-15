@@ -85,3 +85,31 @@ def test_sidebar_labels_stay_short(dlg):
     """Sidebar buttons clip long text (see 'Triggers & shortcuts'); keep labels short."""
     for btn in dlg._side_btns:
         assert len(btn.text().strip()) <= 16, btn.text()
+
+
+def test_form_labels_sit_against_their_fields(dlg):
+    """Right-aligned labels + deliberate rhythm: proximity must imply relationship."""
+    from PySide6.QtCore import Qt
+    for form in dlg.findChildren(QFormLayout):
+        assert form.labelAlignment() & Qt.AlignmentFlag.AlignRight
+        assert form.verticalSpacing() == 10
+        assert form.horizontalSpacing() == 14
+
+
+def test_search_page_note_is_not_duplicated(dlg):
+    from PySide6.QtWidgets import QLabel
+    texts = [w.text() for w in dlg.findChildren(QLabel)]
+    note = "Your own index answers first; Everything, Raycast's recent files and Windows Search take over when it can't. Nothing leaves this PC."
+    assert texts.count(note) == 1
+
+
+def test_page_headings_track_tighter(dlg):
+    """Large text gets negative tracking (Apple typography §15)."""
+    from PySide6.QtGui import QFont
+    for i in range(dlg.stack.count()):
+        page = dlg.stack.widget(i).widget()
+        heading = page.layout().itemAt(0).widget()
+        spacing = heading.font().letterSpacing()
+        value = spacing[1] if isinstance(spacing, tuple) else spacing
+        assert heading.font().letterSpacingType() == QFont.SpacingType.PercentageSpacing
+        assert value == pytest.approx(97.0)

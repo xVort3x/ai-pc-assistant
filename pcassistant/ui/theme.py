@@ -186,7 +186,7 @@ QDialog QLineEdit, QDialog QKeySequenceEdit, QDialog QComboBox, QDialog QPlainTe
 QDialog QLineEdit:focus, QDialog QComboBox:focus {{ border-color: {ACCENT_2}; }}
 QDialog QComboBox QAbstractItemView {{ background: {SURFACE_2}; selection-background-color: {SELECT}; }}
 QDialog QGroupBox {{ border: 1px solid {BORDER}; border-radius: 10px; margin-top: 14px; padding: 14px 12px 10px 12px; }}
-QDialog QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 6px; color: {HEADER}; font-weight: 600; }}
+QDialog QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 6px; color: {HEADER}; font-weight: 600; background: {BG}; }}
 QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 15px; height: 15px; border: 1px solid rgba(255,255,255,0.20);
                          border-radius: 4px; background: rgba(255,255,255,0.045); }}
