@@ -1,0 +1,14 @@
+.venv/
+.venv-linux/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.qtlibs/
+.testlibs/
+scratch/
+out*.txt
+pytest_*.txt
+pytest_*.log
+suite_after_report.txt
+fix_v4*.py
+show.py
