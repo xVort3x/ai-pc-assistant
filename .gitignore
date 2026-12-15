@@ -8,6 +8,7 @@ __pycache__/
 scratch/
 out*.txt
 pytest_*.txt
+.pytest_*.txt
 pytest_*.log
 suite_after_report.txt
 fix_v4*.py

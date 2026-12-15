@@ -1,0 +1,13 @@
+[package]
+name = "pcassistant_core"
+version = "0.1.0"
+edition = "2021"
+description = "The hot inner loops of AI PC Assistant, as a ctypes-loadable library."
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
