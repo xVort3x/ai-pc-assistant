@@ -117,6 +117,26 @@ def outro_box(full: tuple[float, float, float, float], t: float,
     return fx + (fw - w) / 2.0, fy, w, h
 
 
+def _best_match(boxes, target) -> float:
+    """Progress in [0, 1] whose box (w, h) is closest to `target`'s, on a 0.01 grid."""
+    best_t, best_err = 0.0, float("inf")
+    for i, box in enumerate(boxes):
+        err = (box[2] - target[2]) ** 2 + (box[3] - target[3]) ** 2
+        if err < best_err:
+            best_t, best_err = i / 100.0, err
+    return best_t
+
+
+def match_intro(full, box, diameter: float = INTRO_DIAMETER) -> float:
+    """Intro progress producing (nearly) `box` — where a reversed summon resumes from."""
+    return _best_match([intro_box(full, i / 100.0, diameter) for i in range(101)], box)
+
+
+def match_outro(full, box, diameter: float = INTRO_DIAMETER) -> float:
+    """Outro progress producing (nearly) `box` — where a mid-intro dismiss resumes from."""
+    return _best_match([outro_box(full, i / 100.0, diameter) for i in range(101)], box)
+
+
 def box_radius(w: float, h: float, panel_radius: float, height_progress: float) -> float:
     """Circle while small, then quickly settle to the panel radius as the height opens up."""
     hp = _clamp(height_progress)

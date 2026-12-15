@@ -126,11 +126,14 @@ QPushButton {{ background: transparent; border: none; }}
 QPushButton#chip {{ background: rgba(255,255,255,0.10); border-radius: 12px;
                      padding: 4px 12px; color: {ACCENT}; font-size: 12px; font-weight: 600; }}
 QPushButton#chip:hover {{ background: rgba(255,255,255,0.16); }}
+QPushButton#chip:pressed {{ background: rgba(255,255,255,0.22); }}
 QPushButton#filterpill {{ background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.09);
                            border-radius: 8px; padding: 5px 10px; color: {TEXT}; font-size: 12px; }}
 QPushButton#filterpill:hover {{ background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.14); }}
+QPushButton#filterpill:pressed {{ background: rgba(255,255,255,0.12); }}
 QPushButton#tab {{ background: transparent; border: none; border-radius: 8px; padding: 5px 10px; color: {MUTED}; font-size: 12px; }}
 QPushButton#tab:hover {{ background: rgba(255,255,255,0.05); color: {TEXT}; }}
+QPushButton#tab:pressed {{ background: rgba(255,255,255,0.10); }}
 QPushButton#tab[active="true"] {{ color: {TEXT}; font-weight: 600; background: rgba(255,255,255,0.065); }}
 QPushButton#iconbtn {{ border-radius: 9px; padding: 6px; }}
 QPushButton#iconbtn:hover {{ background: rgba(255,255,255,0.14); }}
@@ -140,8 +143,10 @@ QTextEdit#quickeditor {{ background: transparent; border: none; padding: 6px 16p
                           color: {TEXT}; selection-background-color: {SELECT}; }}
 QPushButton#plusbtn {{ border-radius: 8px; font-size: 20px; font-weight: 600; color: {TEXT}; background: transparent; }}
 QPushButton#plusbtn:hover {{ background: rgba(255,255,255,0.08); }}
+QPushButton#plusbtn:pressed {{ background: rgba(255,255,255,0.14); }}
 QPushButton#quicktool {{ border-radius: 7px; padding: 3px 7px; color: {MUTED}; background: transparent; }}
 QPushButton#quicktool:hover {{ background: rgba(255,255,255,0.08); color: {TEXT}; }}
+QPushButton#quicktool:pressed {{ background: rgba(255,255,255,0.14); }}
 QPushButton#menudot {{ border: none; border-radius: 15px; }}
 QFrame#dropdown {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 12px; }}
 QFrame#dropdown QLineEdit {{ background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.10);
@@ -150,14 +155,17 @@ QFrame#dropdown QLineEdit:focus {{ border-color: {ACCENT_2}; }}
 QFrame#dropdown QListWidget {{ background: transparent; border: none; }}
 QPushButton#rownbtn {{ background: transparent; border: none; border-radius: 7px; padding: 3px; }}
 QPushButton#rownbtn:hover {{ background: rgba(255,255,255,0.08); }}
+QPushButton#rownbtn:pressed {{ background: rgba(255,255,255,0.14); }}
 QListWidget#dropdownlist {{ background: transparent; border: none; outline: none; }}
 QListWidget#dropdownlist::item {{ border: none; border-radius: 8px; padding: 5px 10px; margin: 1px 2px; color: {TEXT}; }}
 QListWidget#dropdownlist::item:selected {{ background: {SELECT}; }}
 QListWidget#dropdownlist::item:hover {{ background: rgba(255,255,255,0.05); }}
 QPushButton#footerbtn {{ color: {MUTED}; font-size: 11px; padding: 4px 7px; border-radius: 7px; }}
 QPushButton#footerbtn:hover {{ background: rgba(255,255,255,0.07); color: {TEXT}; }}
+QPushButton#footerbtn:pressed {{ background: rgba(255,255,255,0.12); }}
 QPushButton#winbtn {{ background: transparent; border: none; border-radius: 7px; padding: 6px; }}
 QPushButton#winbtn:hover {{ background: rgba(255,255,255,0.08); }}
+QPushButton#winbtn:pressed {{ background: rgba(255,255,255,0.16); }}
 QPushButton#winbtn#close:hover {{ background: rgba(239,91,82,0.22); }}
 QScrollBar:vertical {{ width: 8px; background: transparent; margin: 4px 2px; }}
 QScrollBar::handle:vertical {{ background: {ACCENT_2}; border-radius: 3px; min-height: 30px; }}
@@ -188,10 +196,12 @@ QCheckBox::indicator:checked:hover {{ background: {ACCENT_2}; }}
 QPushButton#primary {{ background: {SELECT}; border: 1px solid {BORDER}; border-radius: 9px;
                         padding: 7px 18px; font-weight: 600; }}
 QPushButton#primary:hover {{ background: {ACCENT_2}; }}
+QPushButton#primary:pressed {{ background: {ACCENT}; }}
 QPushButton#primary:focus {{ border: 2px solid {ACCENT}; }}
 QPushButton#secondary {{ background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.075);
                           border-radius: 8px; padding: 6px 12px; font-size: 12px; }}
 QPushButton#secondary:hover {{ background: rgba(255,255,255,0.09); }}
+QPushButton#secondary:pressed {{ background: rgba(255,255,255,0.14); }}
 QPushButton#newnote {{ background: {SELECT}; border: 1px solid {BORDER}; border-radius: 8px;
                         padding: 0 13px; font-size: 12px; font-weight: 600; color: {TEXT}; }}
 QPushButton#newnote:hover {{ background: {ACCENT_2}; }}
@@ -199,6 +209,7 @@ QPushButton#newnote:pressed {{ background: {SURFACE_2}; }}
 QPushButton#danger {{ background: transparent; border: 1px solid {DANGER}; border-radius: 8px; padding: 6px 14px;
                        color: {DANGER}; font-weight: 600; font-size: 12px; }}
 QPushButton#danger:hover {{ background: rgba(239,91,82,0.13); }}
+QPushButton#danger:pressed {{ background: rgba(239,91,82,0.22); }}
 QPushButton#danger:focus {{ border: 2px solid {DANGER}; }}
 """
 

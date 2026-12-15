@@ -1292,10 +1292,21 @@ class LauncherWindow(QWidget):
             self._hide_now(); return
         if self._closing:
             return
-        if self._intro_anim.state() == QVariantAnimation.State.Running:
-            self._finish_intro()                    # snap open before folding away
-        self._full_geo = self.geometry()            # close from the size currently on screen
+        interrupting = self._intro_anim.state() == QVariantAnimation.State.Running
+        if not interrupting:
+            self._full_geo = self.geometry()        # close from the size currently on screen
+        self._intro_anim.stop()
         self._closing = True
+        if interrupting and self._full_geo.isValid():
+            # Reverse from the frame on screen instead of snapping fully open first.
+            g = self.geometry()
+            box = (float(g.x()), float(g.y()), float(g.width()), float(g.height()))
+            t = anim.match_outro(self._full_box(), box)
+            self._outro_anim.setStartValue(t)
+            self._outro_anim.setDuration(max(30, int(anim.OUTRO_MS * (1.0 - t))))
+        else:
+            self._outro_anim.setStartValue(0.0)
+            self._outro_anim.setDuration(anim.OUTRO_MS)
         self._outro_anim.start()
 
     # ------------------------------------------------------------------ opening / closing motion
@@ -1405,14 +1416,23 @@ class LauncherWindow(QWidget):
     def _outro_done(self) -> None:
         self._hide_now()
 
-    def _begin_intro(self) -> None:
+    def _begin_intro(self, resume_box=None) -> None:
+        """Start the entrance; `resume_box` (the on-screen box when a closing animation
+        is interrupted) resumes from that frame instead of snapping back to the dot."""
         self._intro_anim.stop(); self._outro_anim.stop()
         self._closing = False
         self._radius = self._panel_radius()
-        self._set_content_alpha(0.0)
-        x, y, w, h = anim.intro_box(self._full_box(), 0.0)
-        self._set_anim_geometry(x, y, w, h)
-        self.setWindowOpacity(0.0)
+        t = anim.match_intro(self._full_box(), resume_box) if resume_box and self._full_geo.isValid() else 0.0
+        self._set_content_alpha(anim.intro_content(t))
+        if t > 0.0:
+            self._intro_anim.setStartValue(t)
+            self._intro_anim.setDuration(max(30, int(anim.INTRO_MS * (1.0 - t))))
+        else:
+            self._intro_anim.setStartValue(0.0)
+            self._intro_anim.setDuration(anim.INTRO_MS)
+            x, y, w, h = anim.intro_box(self._full_box(), 0.0)
+            self._set_anim_geometry(x, y, w, h)
+            self.setWindowOpacity(0.0)
         self.show(); self.raise_(); self.activateWindow(); self.edit.setFocus()
         self._force_foreground()
         self._intro_anim.start()
@@ -2255,11 +2275,17 @@ class LauncherWindow(QWidget):
         `query` pre-fills the search field, which is how Alt+V lands directly on clipboard history.
         """
         was_visible = self.isVisible()
+        resume_box = None
+        if (self._animate and was_visible
+                and self._outro_anim.state() == QVariantAnimation.State.Running):
+            g = self.geometry()                    # interrupting a close: resume from this frame
+            resume_box = (float(g.x()), float(g.y()), float(g.width()), float(g.height()))
         self._intro_anim.stop(); self._outro_anim.stop()
         self._closing = False
         self._release_size()                       # a previous animation may have pinned the size
-        self.setWindowOpacity(1.0)
-        self._set_content_alpha(1.0, drop=True)
+        if resume_box is None:
+            self.setWindowOpacity(1.0)
+            self._set_content_alpha(1.0, drop=True)
         self.popup.hide(); self.help.hide(); self.bubble.hide()
         self._ai_gen += 1; self.stack.setCurrentIndex(0)
         self._set_mode(Mode.APPS, refresh=False)
@@ -2289,7 +2315,7 @@ class LauncherWindow(QWidget):
         if not was_visible:
             self._sounds.play("open")
         if self._animate:
-            self._begin_intro()
+            self._begin_intro(resume_box)
         else:
             self._release_size()
             self.move(pos); self.resize(self._full_geo.size())

@@ -9,7 +9,7 @@ the launcher's own geometry, so it does not wander into settings pages or other 
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRect, Qt, QTimer
+from PySide6.QtCore import QEasingCurve, QPoint, QRect, Qt, QTimer, QVariantAnimation
 from PySide6.QtGui import QColor, QCursor, QPainter, QPainterPath
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication,
                                QComboBox, QLineEdit, QScrollBar, QSlider, QTabBar, QWidget)
@@ -24,7 +24,8 @@ _BAND_ALPHA = 26                          # a neutral gray at this alpha, tinted
 class HoverBand(QWidget):
     """A frameless gray wash over the widget the pointer is on."""
 
-    def __init__(self, app: QApplication, launcher: QWidget | None = None, interval_ms: int = 50):
+    def __init__(self, app: QApplication, launcher: QWidget | None = None, interval_ms: int = 50,
+                 animate: bool | None = None):
         flags = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                  | Qt.WindowType.WindowTransparentForInput | Qt.WindowType.WindowDoesNotAcceptFocus
                  | Qt.WindowType.WindowStaysOnTopHint)
@@ -43,6 +44,15 @@ class HoverBand(QWidget):
         self._timer = QTimer(self, interval=interval_ms)
         self._timer.timeout.connect(self._tick)
         self._timer.start()
+        # The band glides to its target (critically damped feel) and re-targets from
+        # wherever it currently is, instead of teleporting between rows every poll.
+        self._animate = bool(getattr(launcher, "_animate", True)) if animate is None else animate
+        self._target_rect = QRect()
+        self._glide_from = QRect()
+        self._glide_anim = QVariantAnimation(self)
+        self._glide_anim.setDuration(110)
+        self._glide_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._glide_anim.valueChanged.connect(self._apply_glide)
 
     def band_for(self, widget: QWidget | None, global_pos: QPoint) -> QRect:
         """Global rect of the band for ``widget``, or an empty rect for inert surface."""
@@ -102,11 +112,31 @@ class HoverBand(QWidget):
         self._tick()
 
     def _show_rect(self, rect: QRect) -> None:
-        if self.geometry() != rect:
+        if rect == self._target_rect and (self._glide_anim.state() == QVariantAnimation.State.Running
+                                          or self.geometry() == rect):
+            if not self.isVisible():
+                self.show()
+            self.raise_()
+            return
+        self._target_rect = QRect(rect)
+        if not self._animate or not self.isVisible() or self.geometry().isEmpty():
+            self._glide_anim.stop()
             self.setGeometry(rect)
+        else:
+            self._glide_from = QRect(self.geometry())   # presentation value: retarget from here
+            self._glide_anim.setStartValue(0.0)
+            self._glide_anim.setEndValue(1.0)
+            self._glide_anim.start()
         if not self.isVisible():
             self.show()
         self.raise_()
+
+    def _apply_glide(self, v: float) -> None:
+        a, b, t = self._glide_from, self._target_rect, float(v)
+        self.setGeometry(int(round(a.x() + (b.x() - a.x()) * t)),
+                         int(round(a.y() + (b.y() - a.y()) * t)),
+                         int(round(a.width() + (b.width() - a.width()) * t)),
+                         int(round(a.height() + (b.height() - a.height()) * t)))
 
     def _tick(self) -> None:
         if not self._pin.isEmpty():
@@ -148,5 +178,6 @@ def install_hover_band(app: QApplication, launcher: QWidget | None = None, inter
     
     If ``launcher`` is given, the band will only paint over widgets inside that
     launcher window, preventing it from wandering into other UIs (settings, other apps).
+    The glide follows the launcher's own reduced-motion setting.
     """
-    return HoverBand(app, launcher, interval_ms)
+    return HoverBand(app, launcher, interval_ms, animate=bool(getattr(launcher, "_animate", True)))

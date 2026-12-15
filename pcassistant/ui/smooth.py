@@ -80,7 +80,10 @@ class SmoothScroller(QObject):
         self.anim.stop()
         if v == self.bar.value():
             return
-        self.anim.setDuration(self.duration)
+        # Duration grows with distance (bounded) so a long jump doesn't rush and
+        # rapid wheel notches don't all take the same fixed time and stutter.
+        distance = abs(v - self.bar.value())
+        self.anim.setDuration(int(max(90, min(320, 90 + distance * 0.45))))
         self.anim.setStartValue(self.bar.value()); self.anim.setEndValue(v)
         self.anim.start()
 
