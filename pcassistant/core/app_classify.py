@@ -13,13 +13,19 @@ Kinds:
 """
 from __future__ import annotations
 
+import json
+import logging
 import os
 import re
 from dataclasses import dataclass
-from typing import Mapping
+from typing import Callable, Mapping
+
+log = logging.getLogger(__name__)
 
 KINDS = ("app", "document", "helper", "system")
 UNCERTAIN_BELOW = 0.75
+
+ModelLabeler = Callable[[list[dict]], list[dict]]
 
 # Token/word-level helper markers: slack-updater, GoogleUpdate, unins000, vcredist_x64,
 # crashpad_handler, NvTelemetryContainer, print spool service...
@@ -179,3 +185,61 @@ def visible(cls: str | None, query: str, name: str) -> bool:
         return False
     n = (name or "").strip().casefold()
     return q == n or q == os.path.splitext(n)[0]
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def apply_model_labels(entries: list, labeler: ModelLabeler) -> int:
+    """Ask the model only about entries the rules left uncertain.
+
+    Request item: ``{"id", "name", "target", "surface"}``.
+    Response item: ``{"id", "kind", "confidence"}``.
+    Invalid, duplicate or unknown records are ignored; labeler failures are logged
+    and swallowed so the deterministic verdict always survives. Returns how many
+    labels were applied.
+    """
+    pending: list = []
+    request: list[dict] = []
+    for i, e in enumerate(entries):
+        c = read(getattr(e, "details", None))
+        if c is None or not is_uncertain(c) or c.source == "model":
+            continue
+        det = e.details or {}
+        target = str(det.get("Target") or e.target or "")
+        surface = str(det.get("Surface", "") or "")
+        item_id = str(i)
+        pending.append((item_id, e))
+        request.append({"id": item_id, "name": e.name, "target": target, "surface": surface})
+    if not request:
+        return 0
+    try:
+        response = labeler(request)
+    except Exception:
+        log.exception("app classification model labeler failed")
+        return 0
+    if not isinstance(response, list):
+        log.warning("app classification model returned %s, expected a list", type(response).__name__)
+        return 0
+    by_id = dict(pending)
+    applied: set[str] = set()
+    count = 0
+    for rec in response:
+        if not isinstance(rec, dict):
+            continue
+        rid = str(rec.get("id", ""))
+        if rid not in by_id or rid in applied:
+            continue
+        kind = rec.get("kind")
+        confidence = rec.get("confidence")
+        if kind not in KINDS or not _is_number(confidence):
+            continue
+        confidence = float(confidence)
+        if not (0.0 <= confidence <= 1.0) or confidence < UNCERTAIN_BELOW:
+            continue
+        entry = by_id[rid]
+        annotate(entry.details, Classification(str(kind), confidence, "model", "model"))
+        applied.add(rid)
+        count += 1
+    return count

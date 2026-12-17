@@ -1,6 +1,7 @@
 """Wires the Qt-free core together."""
 from __future__ import annotations
 
+import json
 import os
 import sys
 from dataclasses import dataclass, field
@@ -100,7 +101,8 @@ def build_services(*, directory: Path | None = None, backend: Backend | None = N
     d = directory or config_dir()
     settings = SettingsStore(d / "settings.json")
     state = StateStore(d / "state.json")
-    index = AppIndex(d / "apps_cache.json", scanners)
+    index = AppIndex(d / "apps_cache.json", scanners,
+                     model_labeler=_app_model_labeler(settings))
     rates = RateCache(d / "rates.json", rates_fetch or default_fetch)
     val = settings.value
     clipboard = ClipboardHistory(d / "clipboard.json",
@@ -139,6 +141,32 @@ def build_services(*, directory: Path | None = None, backend: Backend | None = N
                         ai_opener, timers, clipboard, notes, workspace_plugin, trash_dir=d / "trash")
     _load_third_party(services)
     return services
+
+
+def _app_model_labeler(settings: SettingsStore):
+    """Build the optional app-classification labeler only when a Gemini key exists."""
+    if not settings.api_key():
+        return None
+
+    def label(batch: list[dict]) -> list[dict]:
+        from .core.gemini import GeminiClient
+        client = GeminiClient(settings.api_key(), settings.value.gemini_model)
+        prompt = (
+            "Classify each Windows launcher entry as one of: app, document, helper, system. "
+            "app = user-facing launchable application; document = shortcut that opens a file; "
+            "helper = updater, installer, uninstaller, crash handler or telemetry; "
+            "system = OS binary or background service. "
+            'Return ONLY a JSON array of objects: [{"id": "...", "kind": "...", "confidence": 0.0}].\n'
+            + json.dumps(batch, ensure_ascii=False)
+        )
+        raw = client.generate(prompt, "ask").strip()
+        if raw.startswith("```"):
+            raw = raw.strip("`")
+            if raw.lower().startswith("json"):
+                raw = raw[4:].lstrip()
+        return json.loads(raw)
+
+    return label
 
 
 def _load_third_party(services: Services) -> None:

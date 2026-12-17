@@ -12,7 +12,13 @@ from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Callable
 
-from pcassistant.core.app_classify import annotate, classify as classify_app, read
+from pcassistant.core.app_classify import (
+    ModelLabeler,
+    annotate,
+    apply_model_labels,
+    classify as classify_app,
+    read,
+)
 
 log = logging.getLogger(__name__)
 
@@ -317,10 +323,12 @@ def default_scanners() -> list[Callable[[], list[AppEntry]]]:
 class AppIndex:
     def __init__(self, cache_path: Path | None = None,
                  scanners: list[Callable[[], list[AppEntry]]] | None = None,
-                 classifier: Callable[..., object] = classify_app):
+                 classifier: Callable[..., object] = classify_app,
+                 model_labeler: ModelLabeler | None = None):
         self._cache = cache_path
         self._scanners = default_scanners() if scanners is None else scanners
         self._classifier = classifier
+        self._model_labeler = model_labeler
         self._lock = threading.Lock()
         self._entries: list[AppEntry] = []
         self._signature: list | None = None
@@ -446,18 +454,32 @@ class AppIndex:
             self._entries = entries
             self._signature = signature
             self._lookup = None                   # the cached lookups are stale now
-        if self._cache:
-            try:
-                self._cache.write_text(
-                    json.dumps({"signature": signature, "entries": [asdict(e) for e in entries]}),
-                    encoding="utf-8")
-            except OSError:
-                log.exception("couldn't write app cache")
+        self._write_cache(entries, signature)
         return len(entries)
+
+    def _write_cache(self, entries: list[AppEntry], signature: list | None) -> None:
+        if not self._cache:
+            return
+        try:
+            self._cache.write_text(
+                json.dumps({"signature": signature, "entries": [asdict(e) for e in entries]}),
+                encoding="utf-8")
+        except OSError:
+            log.exception("couldn't write app cache")
 
     def refresh_async(self, done: Callable[[int], None] | None = None) -> None:
         def run():
             n = self.refresh()
+            labeler = self._model_labeler
+            if labeler is not None:
+                with self._lock:
+                    snapshot = list(self._entries)
+                    signature = self._signature
+                if apply_model_labels(snapshot, labeler):
+                    with self._lock:
+                        fresh = list(self._entries)
+                        signature = self._signature
+                    self._write_cache(fresh, signature)
             if done:
                 done(n)
         threading.Thread(target=run, daemon=True, name="app-index").start()
