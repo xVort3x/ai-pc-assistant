@@ -31,7 +31,7 @@ from ..core import winsearch
 from ..core.snippets import expand_tokens, find_exact, snippets_from
 from ..core.shortcuts import AppShortcut, shortcuts_from
 from ..core.textextract import extract_text
-from . import anim, fonts, icons, theme
+from . import anim, fonts, icons, motion, theme
 from .band_shell import BandShell
 from .details_panel import DetailsPanel
 from .details_pane import ResultDetailsPane
@@ -346,6 +346,7 @@ class LauncherWindow(QWidget):
         self._build()
         # opening/closing motion (off in the synchronous test mode, or when reduced motion is on)
         self._animate = not sync and services.settings.value.animations_enabled
+        self._apply_motion_setting()
         self.list.animate = self._animate
         self.preview.animate = self._animate
         self.details.animate = self._animate
@@ -357,12 +358,12 @@ class LauncherWindow(QWidget):
         self._content_fx = None
         self._intro_anim = QVariantAnimation(self)
         self._intro_anim.setStartValue(0.0); self._intro_anim.setEndValue(1.0)
-        self._intro_anim.setDuration(anim.INTRO_MS)
+        self._intro_anim.setDuration(motion.ms(anim.INTRO_MS))
         self._intro_anim.valueChanged.connect(self._apply_intro)
         self._intro_anim.finished.connect(self._finish_intro)
         self._outro_anim = QVariantAnimation(self)
         self._outro_anim.setStartValue(0.0); self._outro_anim.setEndValue(1.0)
-        self._outro_anim.setDuration(anim.OUTRO_MS)
+        self._outro_anim.setDuration(motion.ms(anim.OUTRO_MS))
         self._outro_anim.valueChanged.connect(self._apply_outro)
         self._outro_anim.finished.connect(self._outro_done)
         self.debounce = QTimer(self, singleShot=True, interval=0); self.debounce.timeout.connect(self._refresh)
@@ -796,7 +797,6 @@ class LauncherWindow(QWidget):
         self._reveal_pending = True
         if refresh:
             self._refresh()
-        self.list.start_reveal()
         self.edit.setFocus()
 
     def _toggle_files(self):
@@ -1290,6 +1290,8 @@ class LauncherWindow(QWidget):
             self._hide_now(); return
         if self._closing:
             return
+        if motion.ms(anim.OUTRO_MS) == 0:
+            self._hide_now(); return
         interrupting = self._intro_anim.state() == QVariantAnimation.State.Running
         if not interrupting:
             self._full_geo = self.geometry()        # close from the size currently on screen
@@ -1301,13 +1303,17 @@ class LauncherWindow(QWidget):
             box = (float(g.x()), float(g.y()), float(g.width()), float(g.height()))
             t = anim.match_outro(self._full_box(), box)
             self._outro_anim.setStartValue(t)
-            self._outro_anim.setDuration(max(30, int(anim.OUTRO_MS * (1.0 - t))))
+            self._outro_anim.setDuration(max(30, int(motion.ms(anim.OUTRO_MS) * (1.0 - t))))
         else:
             self._outro_anim.setStartValue(0.0)
-            self._outro_anim.setDuration(anim.OUTRO_MS)
+            self._outro_anim.setDuration(motion.ms(anim.OUTRO_MS))
         self._outro_anim.start()
 
     # ------------------------------------------------------------------ opening / closing motion
+    def _apply_motion_setting(self) -> None:
+        """Mirror the single reduced-motion setting into the shared motion module."""
+        motion.set_enabled(bool(self.s.settings.value.animations_enabled))
+
     def _panel_radius(self) -> float:
         return float(RADIUS)
 
@@ -1419,14 +1425,18 @@ class LauncherWindow(QWidget):
         self._intro_anim.stop(); self._outro_anim.stop()
         self._closing = False
         self._radius = self._panel_radius()
+        if motion.ms(anim.INTRO_MS) == 0:              # reduced motion: open at full size
+            self.show(); self.raise_(); self.activateWindow(); self.edit.setFocus()
+            self._finish_intro()
+            return
         t = anim.match_intro(self._full_box(), resume_box) if resume_box and self._full_geo.isValid() else 0.0
         self._set_content_alpha(anim.intro_content(t))
         if t > 0.0:
             self._intro_anim.setStartValue(t)
-            self._intro_anim.setDuration(max(30, int(anim.INTRO_MS * (1.0 - t))))
+            self._intro_anim.setDuration(max(30, int(motion.ms(anim.INTRO_MS) * (1.0 - t))))
         else:
             self._intro_anim.setStartValue(0.0)
-            self._intro_anim.setDuration(anim.INTRO_MS)
+            self._intro_anim.setDuration(motion.ms(anim.INTRO_MS))
             x, y, w, h = anim.intro_box(self._full_box(), 0.0)
             self._set_anim_geometry(x, y, w, h)
             self.setWindowOpacity(0.0)
@@ -1962,6 +1972,7 @@ class LauncherWindow(QWidget):
                 new = dlg.apply()
                 self._sounds.enabled = new.sounds_enabled
                 self._animate = bool(new.animations_enabled)
+                self._apply_motion_setting()
                 self.list.animate = self._animate
                 self.preview.animate = self._animate
                 self.details.animate = self._animate
@@ -2280,7 +2291,6 @@ class LauncherWindow(QWidget):
         self._capture_clipboard()
         self._reveal_pending = True
         self._refresh()
-        self.list.start_reveal()
         # The small window opens as just the search bar; it grows when there is
         # something to show.
         self.model.set_results([], sections=False)

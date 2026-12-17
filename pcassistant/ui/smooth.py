@@ -11,11 +11,12 @@ from PySide6.QtGui import QDrag, QPainter, QPixmap
 from PySide6.QtWidgets import QAbstractItemView, QListView, QScrollBar
 
 from ..core.models import ActionType, Kind, Result
+from . import motion
 
 NOTCH_PX = 96          # pixels per mouse-wheel notch (~1.8 rows)
-REVEAL_MS = 0          # 0 = no entrance animation at all (speed over theatre)
-REVEAL_STAGGER = 0.0  # seconds between rows
-REVEAL_CAP = 0.0       # don't let long lists take forever to finish
+REVEAL_MS = 140        # first paint after a summon / mode switch: rows settle in
+REVEAL_STAGGER = 0.015  # seconds between rows
+REVEAL_CAP = 0.09      # don't let long lists take forever to finish
 
 
 def _drag_thumb(path: str, size: int = 96) -> QPixmap | None:
@@ -83,7 +84,11 @@ class SmoothScroller(QObject):
         # Duration grows with distance (bounded) so a long jump doesn't rush and
         # rapid wheel notches don't all take the same fixed time and stutter.
         distance = abs(v - self.bar.value())
-        self.anim.setDuration(int(max(90, min(320, 90 + distance * 0.45))))
+        duration = motion.scroll_duration(distance)
+        if duration <= 0:
+            self.bar.setValue(v)             # reduced motion: land at once
+            return
+        self.anim.setDuration(duration)
         self.anim.setStartValue(self.bar.value()); self.anim.setEndValue(v)
         self.anim.start()
 
@@ -196,7 +201,7 @@ class SmoothListView(QListView):
 
     def start_reveal(self) -> None:
         """Fade/slide rows in after a summon or mode change (not on every keystroke)."""
-        if not self.animate or REVEAL_MS <= 0 or not self.model() or self.model().rowCount() == 0:
+        if not self.animate or motion.ms(REVEAL_MS) <= 0 or not self.model() or self.model().rowCount() == 0:
             return
         self._reveal_t0 = time.monotonic()
         self._reveal_on = True
@@ -205,11 +210,11 @@ class SmoothListView(QListView):
 
     def reveal_for(self, row: int) -> float:
         """0..1 paint progress for a row, 1 when no entrance animation is running."""
-        if not self._reveal_on or REVEAL_MS <= 0:
+        if not self._reveal_on:
             return 1.0
-        elapsed = time.monotonic() - self._reveal_t0 - min(row * REVEAL_STAGGER, REVEAL_CAP)
-        t = max(0.0, min(1.0, elapsed / (REVEAL_MS / 1000.0)))
-        return 1.0 - (1.0 - t) ** 3                 # cubic ease-out
+        return motion.reveal_progress(time.monotonic() - self._reveal_t0, row,
+                                      duration_ms=REVEAL_MS, stagger_s=REVEAL_STAGGER,
+                                      cap_s=REVEAL_CAP)
 
     def _reveal_tick(self) -> None:
         if not self._reveal_on:

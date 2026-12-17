@@ -9,11 +9,23 @@ Everything here is pure maths (no Qt), so the timings can be tested directly.
 """
 from __future__ import annotations
 
+from . import motion
+
 INTRO_MS = 150                 # siriPillIntroMs (fast: the launcher must be usable at once)
 OUTRO_MS = 110                 # siriPillOutroMs
 INTRO_DIAMETER = 84            # the circle / bar height, in px
 INTRO_CIRCLE = 0.45            # kIntroCircle: fraction of the intro spent on the circle
 BACK_OUT = 1.70158             # c1 for the overshoot
+
+
+def _intro_instant() -> bool:
+    """Reduced motion: the intro is already at its end state."""
+    return motion.ms(INTRO_MS) == 0
+
+
+def _outro_instant() -> bool:
+    """Reduced motion: the outro is already at its end state."""
+    return motion.ms(OUTRO_MS) == 0
 
 
 def _clamp(t: float) -> float:
@@ -48,49 +60,69 @@ def back_out(t: float, c1: float = BACK_OUT) -> float:
 # ---- intro timeline -------------------------------------------------------
 def intro_scale(t: float) -> float:
     """PillIntroScale: the circle zooms from nothing with a back-out overshoot."""
+    if _intro_instant():
+        return 1.0
     return back_out(_clamp(t / INTRO_CIRCLE))
 
 
 def intro_width(t: float) -> float:
     """PillIntroWidth: the circle stretches sideways into the bar."""
+    if _intro_instant():
+        return 1.0
     return ease((t - 0.28) / 0.50)
 
 
 def intro_height(t: float) -> float:
     """The bar unfolds downwards into the results panel."""
+    if _intro_instant():
+        return 1.0
     return ease_in_out((t - 0.46) / 0.54)
 
 
 def intro_alpha(t: float) -> float:
     """PillIntroAlpha: the panel fades in almost immediately."""
+    if _intro_instant():
+        return 1.0
     return _clamp(t / 0.12)
 
 
 def intro_content(t: float) -> float:
     """Rows/answer fade in once the panel is mostly open."""
+    if _intro_instant():
+        return 1.0
     return ease((t - 0.30) / 0.70)
 
 
 # ---- outro timeline -------------------------------------------------------
 def outro_content(t: float) -> float:
+    if _outro_instant():
+        return 0.0
     return 1.0 - _clamp(t / 0.18)
 
 
 def outro_height(t: float) -> float:
+    if _outro_instant():
+        return 1.0
     return ease_in_out((t - 0.10) / 0.45)
 
 
 def outro_width(t: float) -> float:
+    if _outro_instant():
+        return 1.0
     return ease_in_out((t - 0.30) / 0.50)
 
 
 def outro_scale(t: float) -> float:
+    if _outro_instant():
+        return 0.0
     if t >= 1.0:
         return 0.0
     return 1.0 - ease_in_out((t - 0.78) / 0.22)
 
 
 def outro_alpha(t: float) -> float:
+    if _outro_instant():
+        return 0.0
     if t >= 1.0:
         return 0.0
     return 1.0 - _clamp((t - 0.80) / 0.20)

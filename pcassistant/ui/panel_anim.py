@@ -9,6 +9,12 @@ from PySide6.QtCore import QEvent, QEasingCurve, QObject, QPoint, QVariantAnimat
 from PySide6.QtWidgets import (QAbstractButton, QAbstractSlider, QComboBox, QGraphicsOpacityEffect,
                                QLineEdit, QScrollBar, QSizeGrip, QTextEdit, QWidget)
 
+from . import motion
+
+SLIDE_MS = 180
+FADE_MS = 120
+POP_MS = 140
+
 
 # ----------------------------------------------------------------- movable windows
 _INTERACTIVE = (QAbstractButton, QLineEdit, QComboBox, QTextEdit, QAbstractSlider, QScrollBar)
@@ -73,7 +79,7 @@ def make_movable(window: QWidget, handles, grip: bool = False) -> _DragFilter:
     return filt
 
 
-def slide_in(widget: QWidget, target: QPoint, animate: bool, dy: int = 10, duration: int = 180) -> None:
+def slide_in(widget: QWidget, target: QPoint, animate: bool, dy: int = 10, duration: int = SLIDE_MS) -> None:
     """Move `widget` to `target`, fading/sliding in from `dy` pixels below when `animate`.
 
     Re-targeting mid-animation continues from the widget's current position and
@@ -86,6 +92,10 @@ def slide_in(widget: QWidget, target: QPoint, animate: bool, dy: int = 10, durat
         previous.stop()
     widget.setWindowOpacity(1.0)
     if not animate:
+        widget.move(target)
+        return
+    duration = motion.ms(duration)
+    if duration <= 0:                             # reduced motion: land at once
         widget.move(target)
         return
     if was_running:
@@ -121,7 +131,7 @@ def slide_in(widget: QWidget, target: QPoint, animate: bool, dy: int = 10, durat
     anim.start()
 
 
-def fade_in(widget: QWidget, animate: bool, duration: int = 120, start: float = 0.0) -> None:
+def fade_in(widget: QWidget, animate: bool, duration: int = FADE_MS, start: float = 0.0) -> None:
     """Fade a child widget's content in (used when a preview or answer swaps its body).
 
     `start` above zero gives a gentle settle instead of a blank flash when the content is
@@ -137,6 +147,9 @@ def fade_in(widget: QWidget, animate: bool, duration: int = 120, start: float = 
         previous.stop()
     widget.setGraphicsEffect(None)
     if not animate:
+        return
+    duration = motion.ms(duration)
+    if duration <= 0:                             # reduced motion: opacity 1, no effect
         return
     fx = QGraphicsOpacityEffect(widget)
     fx.setOpacity(start)
@@ -160,7 +173,7 @@ def fade_in(widget: QWidget, animate: bool, duration: int = 120, start: float = 
     anim.start()
 
 
-def pop_in(widget: QWidget, animate: bool, dy: int = 8, duration: int = 140) -> None:
+def pop_in(widget: QWidget, animate: bool, dy: int = 8, duration: int = POP_MS) -> None:
     """Fade/slide a child overlay (actions menu, language picker) up into its current position.
 
     Calling it again mid-animation re-targets from the position/opacity on screen.
@@ -178,6 +191,10 @@ def pop_in(widget: QWidget, animate: bool, dy: int = 8, duration: int = 140) -> 
     if not animate:
         return
     target = widget.pos() if not was_running else getattr(widget, "_pop_target", widget.pos())
+    duration = motion.ms(duration)
+    if duration <= 0:                             # reduced motion: land at once
+        widget.move(target)
+        return
     start = widget.pos() if was_running else QPoint(target.x(), target.y() + dy)
     if was_running and dy:
         duration = max(30, int(duration * min(1.0, abs(target.y() - start.y()) / dy)))

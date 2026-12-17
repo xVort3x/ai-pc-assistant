@@ -14,11 +14,12 @@ from PySide6.QtGui import QColor, QCursor, QPainter, QPainterPath
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication,
                                QComboBox, QLineEdit, QScrollBar, QSlider, QTabBar, QWidget)
 
-from . import theme
+from . import motion, theme
 
 _ACTION_WIDGETS = (QAbstractButton, QLineEdit, QComboBox, QAbstractSpinBox, QSlider, QScrollBar, QTabBar)
 _SEARCH_SPACE = frozenset({"search"})     # the field you type in is not a target to wash over
-_BAND_ALPHA = 26                          # a neutral gray at this alpha, tinted from the active theme's text
+_BAND_ALPHA = theme.HOVER_ALPHA           # a neutral gray at this alpha, tinted from the active theme's text
+GLIDE_MS = 110                           # the band's settle between targets
 
 
 class HoverBand(QWidget):
@@ -50,7 +51,7 @@ class HoverBand(QWidget):
         self._target_rect = QRect()
         self._glide_from = QRect()
         self._glide_anim = QVariantAnimation(self)
-        self._glide_anim.setDuration(110)
+        self._glide_anim.setDuration(motion.ms(GLIDE_MS))
         self._glide_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._glide_anim.valueChanged.connect(self._apply_glide)
 
@@ -119,11 +120,13 @@ class HoverBand(QWidget):
             self.raise_()
             return
         self._target_rect = QRect(rect)
-        if not self._animate or not self.isVisible() or self.geometry().isEmpty():
+        duration = motion.ms(GLIDE_MS)
+        if not self._animate or duration <= 0 or not self.isVisible() or self.geometry().isEmpty():
             self._glide_anim.stop()
             self.setGeometry(rect)
         else:
             self._glide_from = QRect(self.geometry())   # presentation value: retarget from here
+            self._glide_anim.setDuration(duration)
             self._glide_anim.setStartValue(0.0)
             self._glide_anim.setEndValue(1.0)
             self._glide_anim.start()
