@@ -90,6 +90,34 @@ def test_mode_filters_plugins(tmp_path):
     assert all(r.source_plugin == "file_search" for r in files)
 
 
+def test_notes_query_has_exactly_one_open_row(tmp_path):
+    from pcassistant.core.notes import NoteStore
+    from pcassistant.plugins.features import FeaturesPlugin
+    from pcassistant.plugins.notes import NotesPlugin
+
+    store = NoteStore(tmp_path / "notes.json")
+    store.create(body="buy milk")
+    router = Router([FeaturesPlugin(), NotesPlugin(store)])
+
+    def open_rows(rows):
+        return [
+            r for r in rows
+            if (r.action is ActionType.OPEN_FEATURE and r.target == "notes")
+            or (r.action is ActionType.OPEN_NOTES and not r.details.get("note_id"))
+        ]
+
+    for q in ("notes", "note", "memo", "scratchpad"):
+        hits = open_rows(router.search(q, CTX))
+        assert len(hits) == 1, (q, hits)
+        assert hits[0].action is ActionType.OPEN_FEATURE and hits[0].target == "notes"
+
+    store.create(body="notes about the project")
+    rows = router.search("notes", CTX)
+    assert len(open_rows(rows)) == 1
+    content = [r for r in rows if r.details.get("note_id")]
+    assert content and all(r.action is ActionType.OPEN_NOTES for r in content)
+
+
 # ---- apps / home sections
 def test_home_sections_pinned_recent_suggestions_deduped(tmp_path):
     entries = [AppEntry(n, rf"C:\{n}.lnk") for n in ("Claude", "Lunar Client", "Word", "Zen", "Spotify", "Discord")]

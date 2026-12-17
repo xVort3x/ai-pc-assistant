@@ -173,10 +173,14 @@ def test_the_notes_plugin_finds_notes():
     store = NoteStore()
     store.create(body="buy milk")
     plugin = NotesPlugin(store)
-    rows = plugin.search("notes", CTX)
-    assert rows and rows[0].action is ActionType.OPEN_NOTES
     hits = plugin.search("milk", CTX)
     assert hits and hits[0].title == "buy milk"
+    assert hits[0].action is ActionType.OPEN_NOTES
+    assert hits[0].details.get("note_id")
+    assert plugin.search("notes", CTX) == []      # no note body matches; no open row from this plugin
+    store.create(body="project notes")
+    rows = plugin.search("notes", CTX)
+    assert rows and all(r.details.get("note_id") for r in rows)
 
 
 def test_the_note_display_title_falls_back_to_untitled():
