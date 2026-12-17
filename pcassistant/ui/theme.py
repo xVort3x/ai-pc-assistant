@@ -12,6 +12,31 @@ from ..core.settings import DEFAULT_THEME
 CHECK_ICON = (Path(__file__).with_name("assets") / "check.svg").as_posix()
 FONT = "Inter Variable, Inter, Segoe UI Variable, Segoe UI, Noto Sans, Arial"
 
+# astryx-vocabulary scales (see docs/design/astryx-mapping.md). Static geometry, not per-theme.
+BORDER_WIDTH = 1
+RADIUS = {"inner": 6, "element": 8, "container": 12, "page": 16, "full": 999}
+SPACE = {"0": 0, "1": 4, "2": 8, "3": 12, "4": 16, "5": 24, "6": 32, "8": 48}
+TYPE = {"caption": 11, "label": 12, "body": 13, "title": 15, "heading": 17}
+MOTION_MS = {"fast": 120, "base": 180, "slow": 260}
+
+# Public semantic colour names -> theme globals set by apply_theme().
+SEMANTIC = {
+    "--color-background-body": "BG",
+    "--color-background-surface": "SURFACE",
+    "--color-background-card": "PANEL_TOP",
+    "--color-background-muted": "SURFACE_2",
+    "--color-text-primary": "TEXT",
+    "--color-text-secondary": "MUTED",
+    "--color-text-accent": "ACCENT",
+    "--color-text-secondary-muted": "HEADER",
+    "--color-border": "BORDER",
+    "--color-border-emphasized": "SELECT",
+    "--color-accent": "ACCENT",
+    "--color-on-accent": "BG",
+    "--color-danger": "DANGER",
+    "--color-warning": "FOLDER",
+}
+
 _PALETTES = {
     "midnight": {
         "BG": "#0a0a0a", "BORDER": "#2a2a2a", "TEXT": "#f2f2f2", "MUTED": "#9a9a9a",
@@ -220,6 +245,23 @@ def theme_ids() -> tuple[str, ...]:
 
 def _build_qss(palette: dict[str, str]) -> str:
     return _QSS_TEMPLATE.format_map({**palette, "FONT": FONT, "CHECK_ICON": CHECK_ICON}).strip()
+
+
+def token(name: str) -> str:
+    """Resolve an astryx semantic colour name against the active palette."""
+    return globals()[SEMANTIC[name]]
+
+
+def radius(name: str) -> int:
+    return RADIUS[name]
+
+
+def space(step: str) -> int:
+    return SPACE[step]
+
+
+def type_px(name: str) -> int:
+    return TYPE[name]
 
 
 def rgba(key: str, alpha) -> str:
