@@ -100,8 +100,9 @@ Sources checked with firecrawl; expand per phase and append URLs here.
 ## 6 · Phases
 
 ### Phase 0 — this file + research log · **Done**
-Canonical root confirmed (`ai-pc-assistant-v2/ai-pc-assistant`). `astryx` CLI is **not installed**
-on this box — `theme.py` token layer stands in; map to astryx if it appears later.
+Canonical root confirmed (`ai-pc-assistant-v2/ai-pc-assistant`). The `astryx` CLI is the token
+vocabulary reference; the mapping lives in `docs/design/astryx-mapping.md` and is kept in sync
+by `tests/test_theme_tokens.py`.
 
 ### Phase 1 — Foundation: registry, triggers, shortcuts, settings · **Done**
 - `core/features.py` — registry of internal features (id, title, keywords, glyph, shortcut hint).
@@ -196,17 +197,20 @@ Canvas/Modes specs. Not built until 1–5 are used daily.
 | 7 | Rust core (`hl_code`) with Python fallback | Done |
 | 6 | Providers, extensions, chains | Deferred |
 
+Evidence for the current overhaul is indexed in `docs/INDEX.md`: the full-suite baseline, break-UI
+before/after, motion audit, memory audit, astryx mapping and launcher research.
+
 ## 8 · Decision log
 
 | # | Decision | Why |
 |---|---|---|
-| 1 | Phased milestones on the existing spine, no rewrite | ~300 tests, DPAPI storage, Everything IPC and the policy layer all survive; ropy is a design source, not a platform |
+| 1 | Phased milestones on the existing spine, no rewrite | The existing suite, DPAPI storage, Everything IPC and the policy layer all survive; ropy is a design source, not a platform |
 | 2 | Feature registry + `OPEN_FEATURE` action instead of hard-coded command words | One mechanism gives searchability, shortcuts and settings deep-links for free |
 | 3 | `!trigger` rebuilt as a plugin, not an Enter-time hack | Live rows, no per-keypress service construction, target resolution by name |
 | 4 | Google Translate = unofficial endpoint → optional Cloud key → Gemini fallback | Works with zero setup, degrades instead of breaking |
 | 5 | Clipboard paste-into-app is opt-in, copy-back is default | Copy-back cannot lose data or misfire into the wrong window |
 | 6 | No new dependencies this pass | QR/PDF-merge/OCR are named and deferred |
-| 7 | astryx CLI absent → `theme.py` tokens are the design layer | No install on this box; tokens already exist |
+| 7 | The astryx vocabulary maps onto `theme.py` tokens | The CLI is a reference, not a runtime dependency; `docs/design/astryx-mapping.md` records the mapping and a test keeps it honest |
 | 8 | Delete goes to the app's own trash folder, not the Recycle Bin | It is the only delete that can be undone in one keystroke (Ctrl+Z) and tested without Windows APIs; `prune_trash` drops entries after 7 days |
 | 9 | The translator is a window, and `/t` opens it | Google works out the source language, so the two-step picker was a question with an obvious answer |
 | 10 | Clipboard filters (sensitive/excluded) live in the history, not the panel | Every reader (plugin, panel, `clip`) sees the same filtered view; one place to get it right |
@@ -219,8 +223,8 @@ Canvas/Modes specs. Not built until 1–5 are used daily.
 - **Windows-only paths** (hotkeys, `SendInput`, snap, DPAPI) cannot be executed here; they are
   fake-verified in tests and flagged, never claimed passed.
 - **Settings growth** can turn into a wall of switches → one page per domain, no empty placeholders.
-- **`main_window.py` is 2 145 lines** and the natural place for drift; new surfaces go in their
-  own module and the window only routes.
+- **`main_window.py` is the natural place for drift**; new surfaces go in their own module and
+  the window only routes.
 
 ## 10 · Continuation guide
 

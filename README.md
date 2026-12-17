@@ -6,8 +6,12 @@ Press **Alt+Space** → type → **Enter**.
 ```
 pip install -r requirements.txt
 python main.py            # tray icon + Alt+Space
-python -m pytest          # ~300 tests, nothing real is ever executed
+.venv\Scripts\python.exe -m pytest tests   # the full suite; nothing real is ever executed
 ```
+
+The repo root holds only the essentials: `main.py`, `install.ps1`, `requirements.txt`,
+`pyproject.toml`, `PROJECT_PLAN.md`, `README.md`. Everything else lives in `pcassistant/`,
+`tests/`, `tools/`, `assets/`, `rust/` or `docs/` (indexed in `docs/INDEX.md`).
 
 ## Architecture
 
