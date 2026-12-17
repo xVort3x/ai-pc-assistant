@@ -13,6 +13,11 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButto
 
 from . import icons, theme
 
+# Band geometry shared with LauncherWindow's chrome layout tests.
+BAND_HEIGHT = theme.SPACE["6"] + theme.SPACE["5"]      # 32 + 24 = 56
+BAND_PAD_X = theme.ROW_PAD_X
+BAND_GAP = theme.SPACE["2"]
+
 
 def qicon(name: str, color: str, size: int = 18) -> QIcon:
     return QIcon(icons.glyph(name, size, color))
@@ -24,15 +29,15 @@ class BandShell(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("band")
-        self.setFixedHeight(56)
+        self.setFixedHeight(BAND_HEIGHT)
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(16, 0, 14, 0)
-        lay.setSpacing(10)
+        lay.setContentsMargins(BAND_PAD_X, 0, BAND_PAD_X, 0)
+        lay.setSpacing(BAND_GAP)
 
         # leading mark + rule, as in the reference band
         self.mark = QLabel(); self.mark.setPixmap(icons.glyph("mark", 22, theme.ACCENT))
         self.sep = QFrame(); self.sep.setObjectName("searchsep")
-        self.sep.setFixedWidth(1); self.sep.setFixedHeight(22)
+        self.sep.setFixedWidth(theme.BORDER_WIDTH); self.sep.setFixedHeight(theme.SPACE["5"])
 
         # the search field itself
         self.edit = QLineEdit(); self.edit.setObjectName("search")

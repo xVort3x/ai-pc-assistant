@@ -401,7 +401,8 @@ class LauncherWindow(QWidget):
         root.addWidget(main, 1)
 
         # One continuous band: the shell owns the search strip; the gear sits beside it.
-        bar = QHBoxLayout(); bar.setContentsMargins(12, 12, 12, 12); bar.setSpacing(8)
+        bar_pad = theme.SPACE["3"]
+        bar = QHBoxLayout(); bar.setContentsMargins(bar_pad, bar_pad, bar_pad, bar_pad); bar.setSpacing(theme.SPACE["2"])
         self.search_wrap = BandShell(self)
         # Alias the shell's children so every existing handler/test keeps working.
         self.search_icon = self.search_wrap.mark

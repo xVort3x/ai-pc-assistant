@@ -113,7 +113,10 @@ def test_searched_selection_gets_the_keyboard_highlight(row_delegate):
     selected = _paint_row(delegate, index,
                           QStyle.StateFlag.State_Enabled | QStyle.StateFlag.State_Selected)
 
-    assert selected.rgba() == QColor(theme.SELECT).rgba()
+    assert selected.alpha() == theme.SELECTED_TINT_ALPHA
+    assert selected.rgba() != QColor(theme.SELECT).rgba()
+    expected = theme.qcolor("ACCENT", theme.SELECTED_TINT_ALPHA)
+    assert abs(selected.red() - expected.red()) <= 8
 
 
 def test_hovered_result_row_has_no_wash(row_delegate):

@@ -11,7 +11,7 @@ from PySide6.QtGui import (QColor, QImage, QLinearGradient, QPainter, QPainterPa
 
 from . import theme
 
-RADIUS = 16
+RADIUS = theme.PANEL_RADIUS
 
 
 def blur_backdrop(src: QPixmap, down: int = 9, saturation: float = 1.5, lift: float = 1.0) -> QPixmap:

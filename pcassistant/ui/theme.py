@@ -42,6 +42,16 @@ SETTINGS_SIDEBAR = 176
 SETTINGS_MIN_W = 640
 SETTINGS_MAX_W = 720
 
+# Launcher surface tokens derived from the astryx scales above.
+ICON_TILE = 30
+ROW_RADIUS = RADIUS["element"]
+PANEL_RADIUS = RADIUS["container"]
+HOVER_ALPHA = 26
+SELECTED_TINT_ALPHA = 22
+ROW_PAD_X = SPACE["3"]
+ROW_TITLE_PX = TYPE["body"]
+ROW_SUBTITLE_PX = TYPE["label"]
+
 _PALETTES = {
     "midnight": {
         "BG": "#0a0a0a", "BORDER": "#2a2a2a", "TEXT": "#f2f2f2", "MUTED": "#9a9a9a",

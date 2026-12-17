@@ -21,6 +21,23 @@ from .glass import paint_glass
 ROW_ROLE = Qt.ItemDataRole.UserRole + 1
 log = logging.getLogger(__name__)
 
+# Public geometry aliases read from the astryx-vocabulary tokens in theme.py.
+ROW_PAD_X = theme.ROW_PAD_X
+ROW_RADIUS = theme.ROW_RADIUS
+ICON_TILE = theme.ICON_TILE
+HOVER_ALPHA = theme.HOVER_ALPHA
+SELECTED_TINT_ALPHA = theme.SELECTED_TINT_ALPHA
+
+
+def selection_tint():
+    """The keyboard-selection wash: accent tinted over the panel."""
+    return theme.qcolor("ACCENT", theme.SELECTED_TINT_ALPHA)
+
+
+def elide_title(text: str, font: QFont, available: int) -> str:
+    """Elide a row title on the right within the available pixels."""
+    return QFontMetrics(font).elidedText(text, Qt.TextElideMode.ElideRight, max(0, int(available)))
+
 
 def panel_paint(w, backdrop, mode: str, radius: float, src=None, flat: bool = False) -> None:
     p = QPainter(w)
@@ -602,8 +619,8 @@ class ResultDelegate(QStyledItemDelegate):
     H_HEADER_S, H_ROW_S, H_CALC_S, H_WEB_S = 26, 64, 112, 52
     # the two row sizes: icon, title and subtitle
     ICON, ICON_S = 34, 40
-    TITLE, TITLE_S = 13, 16
-    SUB, SUB_S = 10.5, 12
+    TITLE, TITLE_S = theme.ROW_TITLE_PX, 16
+    SUB, SUB_S = theme.ROW_SUBTITLE_PX, 12
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -657,7 +674,8 @@ class ResultDelegate(QStyledItemDelegate):
         box = QRectF(r).adjusted(4, 1, -4, -1)
         searched = bool(getattr(index.model(), "searched", False))
         if selected and searched:
-            p.setBrush(QColor(theme.SELECT)); p.setPen(Qt.PenStyle.NoPen); p.drawRoundedRect(box, 10, 10)
+            p.setBrush(selection_tint()); p.setPen(Qt.PenStyle.NoPen)
+            p.drawRoundedRect(box, ROW_RADIUS, ROW_RADIUS)
         if res.kind is Kind.CALC:
             self._paint_calc(p, box, res)
         else:
@@ -676,9 +694,11 @@ class ResultDelegate(QStyledItemDelegate):
         icon_size = self.ICON_S if big else self.ICON
         title_size = self.TITLE_S if big else self.TITLE
         sub_size = self.SUB_S if big else self.SUB
-        left = box.left() + 12
-        size = icon_size if res.kind in (Kind.APP, Kind.FOLDER, Kind.FILE, Kind.COMMAND,
-                                          Kind.CLIPBOARD, Kind.QUICK) else (icon_size - 4)
+        left = box.left() + ROW_PAD_X
+        size = icon_size if res.kind in (Kind.APP, Kind.FOLDER, Kind.FILE) else (
+            icon_size - 4 if big else ICON_TILE)
+        if res.kind in (Kind.COMMAND, Kind.CLIPBOARD, Kind.QUICK):
+            size = icon_size
         if res.kind is Kind.WEB:
             size = icon_size - 6
         if res.kind is Kind.QUICK:
@@ -745,7 +765,7 @@ class ResultDelegate(QStyledItemDelegate):
         if res.kind is Kind.AI and not res.subtitle and res.details.get("mode", "ask") == "ask" and res.details.get("query"):
             self._paint_quoted(p, res, tx, box, avail, "Ask Gemini “"); return
         p.setFont(_font(title_size)); p.setPen(QColor(theme.TEXT))
-        title = QFontMetrics(p.font()).elidedText(res.title, Qt.TextElideMode.ElideRight, avail)
+        title = elide_title(res.title, p.font(), avail)
         if subtitle:
             p.drawText(QRectF(tx, box.top() + 5, avail, int(title_size * 1.5)),
                        Qt.AlignmentFlag.AlignVCenter, title)
@@ -758,17 +778,17 @@ class ResultDelegate(QStyledItemDelegate):
 
     def _paint_quoted(self, p: QPainter, res: Result, tx: int, box: QRectF, avail: int, pre: str):
         q = res.details.get("query", "")
-        p.setFont(_font(13)); fm = QFontMetrics(p.font()); p.setPen(QColor(theme.TEXT))
+        p.setFont(_font(theme.ROW_TITLE_PX)); fm = QFontMetrics(p.font()); p.setPen(QColor(theme.TEXT))
         # The prefix never takes more than the left half, so a narrow row still shows the query.
         before = fm.elidedText(pre, Qt.TextElideMode.ElideRight, max(20, int(avail * 0.45)))
         p.drawText(QRectF(tx, box.top(), avail, box.height()), Qt.AlignmentFlag.AlignVCenter, before)
         x = tx + fm.horizontalAdvance(before)
-        p.setFont(_font(13, True)); p.setPen(QColor(theme.ACCENT)); fmb = QFontMetrics(p.font())
+        p.setFont(_font(theme.ROW_TITLE_PX, True)); p.setPen(QColor(theme.ACCENT)); fmb = QFontMetrics(p.font())
         end = fm.horizontalAdvance("”")
         qt = fmb.elidedText(q, Qt.TextElideMode.ElideRight, max(20, tx + avail - x - end))
         p.drawText(QRectF(x, box.top(), avail, box.height()), Qt.AlignmentFlag.AlignVCenter, qt)
         x += fmb.horizontalAdvance(qt)
-        p.setFont(_font(13)); p.setPen(QColor(theme.TEXT))
+        p.setFont(_font(theme.ROW_TITLE_PX)); p.setPen(QColor(theme.TEXT))
         p.drawText(QRectF(x, box.top(), end + 2, box.height()), Qt.AlignmentFlag.AlignVCenter, "”")
 
     def _paint_calc(self, p: QPainter, box: QRectF, res: Result):
