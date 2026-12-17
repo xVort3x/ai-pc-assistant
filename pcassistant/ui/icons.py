@@ -270,6 +270,25 @@ def _draw(name: str, p: QPainter, c: QColor) -> None:
         _poly(p, [(5, 15), (12, 8), (19, 15)])
     elif name == "chevron_down":
         _poly(p, [(5, 9), (12, 16), (19, 9)])
+    elif name == "quick_note":
+        p.drawRoundedRect(QRectF(3.5, 4.5, 11.5, 14.5), 2, 2)
+        p.drawLine(QPointF(6.5, 9), QPointF(11, 9))
+        p.drawLine(QPointF(6.5, 12), QPointF(10, 12))
+        _poly(p, [(10.5, 18.5), (19.5, 9.5), (21, 11), (12, 20), (9, 21), (10, 18.5)])
+        p.drawLine(QPointF(17.8, 11.2), QPointF(19.3, 12.7))
+    elif name == "appearance":
+        p.drawEllipse(QPointF(12, 12), 8.5, 8.5)
+        half = QPainterPath()
+        half.moveTo(12, 3.5)
+        half.arcTo(QRectF(3.5, 3.5, 17, 17), 90, -180)
+        half.closeSubpath()
+        p.setBrush(c); p.setPen(Qt.PenStyle.NoPen)
+        p.drawPath(half)
+    elif name == "snippets":
+        _poly(p, [(8.5, 4), (6.5, 4), (6.5, 10), (4.5, 12), (6.5, 14), (6.5, 20), (8.5, 20)])
+        _poly(p, [(15.5, 4), (17.5, 4), (17.5, 10), (19.5, 12), (17.5, 14), (17.5, 20), (15.5, 20)])
+        p.drawLine(QPointF(9.5, 10.5), QPointF(14.5, 10.5))
+        p.drawLine(QPointF(10, 14), QPointF(14, 14))
     elif name == "mark":
         _draw_mark(p, c)
     elif name == "mark_tile":

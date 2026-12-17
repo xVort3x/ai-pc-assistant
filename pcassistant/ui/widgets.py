@@ -393,6 +393,8 @@ def app_icon_pixmap(r: Result, size: int = 32) -> QPixmap:
         pm = _glyph_tile(r.details.get("glyph", "power"), color, size)
     elif r.kind is Kind.INFO:
         pm = icons.glyph(r.details.get("glyph", "info"), size, theme.ACCENT)
+    elif r.kind is Kind.FEATURE:
+        pm = icons.glyph(r.details.get("glyph", "sparkle"), size, theme.ACCENT)
     elif r.kind is Kind.APP and r.target.lower().startswith("shell:"):
         pm = _store_logo(r, size)
         if pm is None:                            # desktop programs, or a package without a logo file
