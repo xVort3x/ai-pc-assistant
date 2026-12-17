@@ -136,3 +136,20 @@ def test_two_start_menu_shortcuts_to_one_exe_both_survive(tmp_path, start_menu):
     idx = AppIndex(tmp_path / "apps.json", [scan])
     idx.refresh()
     assert [e.name for e in idx.entries()] == ["Chrome", "Chrome Work"]
+
+
+def test_cache_entry_without_class_is_backfilled_on_load(tmp_path):
+    """A cache written before classification existed still loads classified, offline."""
+    from pcassistant.core.app_classify import read
+
+    cache = tmp_path / "apps.json"
+    exe = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+    legacy = AppEntry("Chrome", exe, "Application",
+                      {"Path": exe, "Target": exe, "Surface": "start_menu"})
+    cache.write_text(json.dumps({"signature": None, "entries": [asdict(legacy)]}), encoding="utf-8")
+
+    (entry,) = AppIndex(cache, []).entries()
+    c = read(entry.details)
+    assert c is not None and c.kind == "app" and c.source == "rule"
+    # Backfill is in memory until the next refresh writes the cache.
+    assert "class" not in json.loads(cache.read_text(encoding="utf-8"))["entries"][0]["details"]

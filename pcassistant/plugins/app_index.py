@@ -12,6 +12,8 @@ from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Callable
 
+from pcassistant.core.app_classify import annotate, classify as classify_app, read
+
 log = logging.getLogger(__name__)
 
 _SKIP_WORDS = ("uninstall", "readme", "release notes", "license", "documentation", "website")
@@ -183,7 +185,8 @@ def scan_start_menu() -> list[AppEntry]:
         info = infos.get(path) or {}
         target = info.get("target") or ""
         icon = info.get("icon") or ""
-        details = {"Path": path, "TargetChecked": True, "IconChecked": True}
+        details = {"Path": path, "TargetChecked": True, "IconChecked": True,
+                   "Surface": "start_menu"}
         if target:
             details["Target"] = target
         if icon:
@@ -206,7 +209,7 @@ def scan_uwp() -> list[AppEntry]:
     out = []
     for d in data:
         det = {"Version": d.get("Version", ""), "Architecture": _arch(d.get("Arch", "")),
-               "Path": d.get("Path", ""), "ID": d["AppID"]}
+               "Path": d.get("Path", ""), "ID": d["AppID"], "Surface": "uwp"}
         out.append(AppEntry(d["Name"], f"shell:AppsFolder\\{d['AppID']}", "Store app",
                             {k: v for k, v in det.items() if v}))
     return out
@@ -268,7 +271,8 @@ def _app_path_entries(rows: list[tuple[str, str]]) -> list[AppEntry]:
         if os.sep + "resources" + os.sep in path.casefold():
             continue                       # Electron sub-process living beside the real binary
         out.append(AppEntry(stem, path, "Application",
-                            {"Path": path, "Target": path, "Source": "App Paths"}))
+                            {"Path": path, "Target": path, "Source": "App Paths",
+                             "Surface": "app_paths"}))
     return out
 
 
@@ -311,9 +315,12 @@ def default_scanners() -> list[Callable[[], list[AppEntry]]]:
 
 
 class AppIndex:
-    def __init__(self, cache_path: Path | None = None, scanners: list[Callable[[], list[AppEntry]]] | None = None):
+    def __init__(self, cache_path: Path | None = None,
+                 scanners: list[Callable[[], list[AppEntry]]] | None = None,
+                 classifier: Callable[..., object] = classify_app):
         self._cache = cache_path
         self._scanners = default_scanners() if scanners is None else scanners
+        self._classifier = classifier
         self._lock = threading.Lock()
         self._entries: list[AppEntry] = []
         self._signature: list | None = None
@@ -330,6 +337,31 @@ class AppIndex:
                     self._entries = [AppEntry(**e) for e in data]
             except Exception:
                 log.exception("app cache unreadable")
+        self._ensure_classified(self._entries)
+
+    @staticmethod
+    def _surface_of(entry: AppEntry) -> str:
+        det = entry.details or {}
+        surface = str(det.get("Surface", "") or "")
+        if surface:
+            return surface
+        if det.get("ID"):
+            return "uwp"
+        if det.get("Source") == "App Paths":
+            return "app_paths"
+        if str(det.get("Path", "")).lower().endswith(".lnk") or det.get("TargetChecked"):
+            return "start_menu"
+        return ""
+
+    def _ensure_classified(self, entries: list[AppEntry]) -> None:
+        """Backfill deterministic classification for entries that lack provenance."""
+        for e in entries:
+            if read(e.details) is not None:
+                continue
+            surface = self._surface_of(e)
+            target = str(e.details.get("Target") or e.target or "")
+            c = self._classifier(e.name, target, e.details, surface=surface)
+            annotate(e.details, c)
 
     def entries(self) -> list[AppEntry]:
         with self._lock:
@@ -408,6 +440,7 @@ class AppIndex:
                 if exe:
                     claimed.add(exe)
         entries = sorted(merged.values(), key=lambda e: e.name.casefold())
+        self._ensure_classified(entries)
         signature = _surface_signature() if self._scanners else None
         with self._lock:
             self._entries = entries
