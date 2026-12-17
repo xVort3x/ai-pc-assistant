@@ -12,9 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QRect, QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionViewItem
 
 from pcassistant.core.models import ActionType, Kind, Result
 from pcassistant.ui.widgets import ResultDelegate, ResultModel
@@ -77,6 +77,22 @@ def worst_case_results() -> list[tuple[str, Result]]:
     ]
 
 
+def feature_note_results() -> list[tuple[str, Result]]:
+    """Rows whose paint path is not a plain file row: feature glyphs and notes, in CJK/emoji."""
+    return [
+        ("feature cjk", R("\u8ba1\u7b97\u5668 \U0001f9ee \u952e\u76d8\u5feb\u6377\u952e", Kind.FEATURE,
+                          target="calculator", badge="Feature",
+                          subtitle="\u4e00\u4e2a\u5b57\u4e00\u4e2a\u5b57\u5199\u51fa\u6765\u7684\u952e\u76d8\u548c\u7b97\u5f0f " * 6,
+                          details={"glyph": "calculator"})),
+        ("feature emoji", R("\u2328\ufe0f Keyboard shortcuts \U0001f3b9\U0001f525", Kind.FEATURE,
+                            target="help", badge="Feature", details={"glyph": "info"})),
+        ("note cjk", R("\u4f1a\u8bae\u8bb0\u5f55 \U0001f4dd \u5b63\u5ea6\u56de\u987e", Kind.FILE,
+                       action=ActionType.OPEN_NOTES, subtitle="note", details={})),
+        ("note long cjk", R("\u4f1a" * 200, Kind.FILE, action=ActionType.OPEN_NOTES,
+                            subtitle="\u7b14\u8bb0" * 100, details={})),
+    ]
+
+
 def _scan(img: QImage, width: int, height: int) -> tuple[int, int]:
     xs = [x for x in range(width) for y in range(0, height, SCAN_STEP)
           if img.pixelColor(x, y).alpha() > 8]
@@ -107,6 +123,34 @@ def ink_bounds(res: Result, width: int, selected: bool = True) -> tuple[int, int
     return (lo, hi)
 
 
+def row_ink(model: ResultModel, row: int, width: int, selected: bool = True) -> tuple[int, int]:
+    """Paint one model row the way the view does; return its ink span."""
+    _app()
+    img = QImage(width + PAD, ROW_H, QImage.Format.Format_ARGB32)
+    img.fill(Qt.GlobalColor.transparent)
+    option = QStyleOptionViewItem()
+    option.rect = QRect(0, 0, width, ROW_H)
+    option.state = QStyle.StateFlag.State_Enabled
+    if selected:
+        option.state |= QStyle.StateFlag.State_Selected
+    delegate = ResultDelegate()
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    delegate.paint(p, option, model.index(row))
+    p.end()
+    return ink_span(img)
+
+
+def empty_view_ink(width: int = 600, height: int = 430) -> tuple[int, int]:
+    """Grab the result viewport with zero results: the empty state paints without crashing."""
+    _app()
+    from pcassistant.ui.smooth import SmoothListView
+    view = SmoothListView()
+    view.resize(width, height)
+    view.setModel(ResultModel())
+    return ink_span(view.viewport().grab().toImage())
+
+
 def judge(case: str, width: int, lo: int, hi: int, *, title: str = "") -> dict | None:
     """Return a finding for overflowing or vanished ink, or None when the row is clean."""
     if hi > width:
@@ -119,7 +163,8 @@ def judge(case: str, width: int, lo: int, hi: int, *, title: str = "") -> dict |
 def findings(widths: tuple[int, ...] = WIDTHS,
              cases: list[tuple[str, Result]] | None = None) -> list[dict]:
     out: list[dict] = []
-    for name, res in (cases if cases is not None else worst_case_results()):
+    corpus = cases if cases is not None else worst_case_results() + feature_note_results()
+    for name, res in corpus:
         for width in widths:
             for selected in (True, False):
                 lo, hi = ink_bounds(res, width, selected)
@@ -128,6 +173,19 @@ def findings(widths: tuple[int, ...] = WIDTHS,
                     found["selected"] = selected
                     out.append(found)
     return out
+
+
+def large_model_report(count: int = 500, width: int = WIDTHS[-1]) -> tuple[bool, str]:
+    """The exact-row-count model: `count` rows, and the last one paints inside its width."""
+    m = ResultModel()
+    m.set_results([R(f"file_{i:04}.pdf", Kind.FILE, subtitle=f"C:\\d\\sub{i % 7}")
+                   for i in range(count)], sections=False, searched=True)
+    last = m.result_at(count - 1)
+    lo, hi = row_ink(m, count - 1, width)
+    found = judge("last row", width, lo, hi, title=last.title if last else "")
+    ok = m.rowCount() == count and found is None
+    line = f"{count} model: rows={m.rowCount()} last-row ink {lo}..{hi}"
+    return ok, line + (f"  {found['kind']}" if found else "")
 
 
 def model_health() -> tuple[bool, str]:
@@ -159,6 +217,11 @@ def main() -> int:
         print("no break-ui findings at widths", WIDTHS)
     ok, report = model_health()
     print(report)
+    empty_lo, empty_hi = empty_view_ink()
+    print(f"empty viewport: ink {empty_lo}..{empty_hi} (0 results, no crash)")
+    ok_large, large_line = large_model_report()
+    print(large_line)
+    ok = ok and ok_large and empty_lo >= 0 and empty_hi <= 600
     print(f"\n{'FAIL' if found or not ok else 'PASS'}  findings: {len(found)}")
     return 0 if not found and ok else 1
 
