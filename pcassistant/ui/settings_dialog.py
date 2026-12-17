@@ -56,7 +56,7 @@ class _ShortcutRow(QWidget):
         browse.clicked.connect(self._browse)
         self.remove = QPushButton("×"); self.remove.setObjectName("iconbtn"); self.remove.setFixedWidth(28)
         self.remove.setToolTip("Remove this shortcut")
-        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(6)
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(theme.SPACE["2"])
         row.addWidget(self.name, 2); row.addWidget(self.kind); row.addWidget(self.target, 3)
         row.addWidget(browse); row.addWidget(self.keys); row.addWidget(self.remove)
 
@@ -98,7 +98,7 @@ class _SnippetRow(QWidget):
         self.label = QLineEdit(label); self.label.setPlaceholderText("Label"); self.label.setFixedWidth(96)
         self.remove = QPushButton("×"); self.remove.setObjectName("iconbtn"); self.remove.setFixedWidth(28)
         self.remove.setToolTip("Remove this snippet")
-        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(6)
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(theme.SPACE["2"])
         row.addWidget(self.trigger); row.addWidget(self.value, 1); row.addWidget(self.label); row.addWidget(self.remove)
 
     def data(self) -> dict:
@@ -119,7 +119,7 @@ class _TriggerRow(QWidget):
         self.name.setFixedWidth(100)
         self.remove = QPushButton("×"); self.remove.setObjectName("iconbtn"); self.remove.setFixedWidth(28)
         self.remove.setToolTip("Remove this trigger pattern")
-        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(6)
+        row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(theme.SPACE["2"])
         row.addWidget(self.pattern, 0); row.addWidget(self.target, 1)
         row.addWidget(self.name); row.addWidget(self.remove)
 
@@ -164,8 +164,8 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.store, self._test_ai, self.file_plugin = store, test_ai, file_plugin
         self._start_page = page          # the loop below reuses `page` for each page widget
-        self.setWindowTitle("Settings"); self.setModal(True); self.setMinimumWidth(620)
-        self.setMaximumWidth(700)
+        self.setWindowTitle("Settings"); self.setModal(True); self.setMinimumWidth(theme.SETTINGS_MIN_W)
+        self.setMaximumWidth(theme.SETTINGS_MAX_W)
         self.setStyleSheet(theme.QSS)
         self._dark_palette()
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
@@ -237,7 +237,7 @@ class SettingsDialog(QDialog):
 
         # ---- app shortcuts -------------------------------------------------
         g5 = QGroupBox("App shortcuts  (open an app without the launcher)"); l5 = QVBoxLayout(g5)
-        self.shortcut_rows_box = QVBoxLayout(); self.shortcut_rows_box.setSpacing(6)
+        self.shortcut_rows_box = QVBoxLayout(); self.shortcut_rows_box.setSpacing(theme.SPACE["2"])
         self.shortcut_rows: list[_ShortcutRow] = []
         l5.addLayout(self.shortcut_rows_box)
         add_shortcut = QPushButton("Add shortcut"); add_shortcut.setObjectName("secondary")
@@ -255,7 +255,7 @@ class SettingsDialog(QDialog):
 
         # ---- !trigger patterns -------------------------------------------
         g_trig = QGroupBox("!trigger patterns  (type !pattern + Enter to launch)"); l_trig = QVBoxLayout(g_trig)
-        self.trigger_rows_box = QVBoxLayout(); self.trigger_rows_box.setSpacing(6)
+        self.trigger_rows_box = QVBoxLayout(); self.trigger_rows_box.setSpacing(theme.SPACE["2"])
         self.trigger_rows: list[_TriggerRow] = []
         l_trig.addLayout(self.trigger_rows_box)
         add_trigger = QPushButton("Add trigger"); add_trigger.setObjectName("secondary")
@@ -275,7 +275,7 @@ class SettingsDialog(QDialog):
 
         # ---- snippets ------------------------------------------------------
         g6 = QGroupBox("Text snippets"); l6 = QVBoxLayout(g6)
-        self.snippet_rows_box = QVBoxLayout(); self.snippet_rows_box.setSpacing(6)
+        self.snippet_rows_box = QVBoxLayout(); self.snippet_rows_box.setSpacing(theme.SPACE["2"])
         self.snippet_rows: list[_SnippetRow] = []
         l6.addLayout(self.snippet_rows_box)
         srow = QHBoxLayout()
@@ -458,15 +458,16 @@ class SettingsDialog(QDialog):
                  ("Triggers", "triggers", (g_trig, g5)),
                  ("Snippets", "snippets", (g6,)),
                  ("Advanced", "advanced", (g7,)))
-        glyphs = {"general": "gear", "appearance": "sparkle", "search": "search", "ai": "bolt",
-                  "privacy": "shield", "triggers": "command", "snippets": "snippet", "advanced": "list"}
-        side = QWidget(); side.setFixedWidth(168)
-        side.setStyleSheet("QWidget#settingsside{background:rgba(255,255,255,0.03);}")
+        glyphs = {"general": "gear", "appearance": "appearance", "search": "search", "ai": "bolt",
+                  "privacy": "shield", "triggers": "command", "snippets": "snippets", "advanced": "list"}
+        side = QWidget(); side.setFixedWidth(theme.SETTINGS_SIDEBAR)
         side.setObjectName("settingsside")
-        sl = QVBoxLayout(side); sl.setContentsMargins(12, 16, 12, 12); sl.setSpacing(3)
+        sl = QVBoxLayout(side)
+        sl.setContentsMargins(theme.SPACE["3"], theme.SPACE["4"], theme.SPACE["3"], theme.SPACE["3"])
+        sl.setSpacing(theme.SPACE["1"])
         head = QHBoxLayout(); head.setSpacing(9)
         logo = QLabel(); logo.setPixmap(icons.glyph("mark", 26, theme.ACCENT))
-        title = QLabel("Settings"); title.setStyleSheet("font-size:15px;font-weight:700;")
+        title = QLabel("Settings"); title.setObjectName("settingstitle")
         head.addWidget(logo); head.addWidget(title); head.addStretch()
         sl.addLayout(head); sl.addSpacing(10)
         self.stack = QStackedWidget()
@@ -476,16 +477,15 @@ class SettingsDialog(QDialog):
             btn = QPushButton("  " + name); btn.setCheckable(True); btn.setFlat(True)
             btn.setIcon(icons.glyph(glyphs[page_id], 15, theme.MUTED)); btn.setIconSize(QSize(15, 15))
             btn.setCursor(Qt.CursorShape.PointingHandCursor); btn.setFixedHeight(34)
-            btn.setStyleSheet(
-                f"QPushButton{{text-align:left;padding:0 10px;border:none;border-radius:8px;"
-                f"color:{theme.TEXT};font-size:13px;background:transparent;}}"
-                "QPushButton:hover{background:rgba(255,255,255,0.06);}"
-                "QPushButton:checked{background:rgba(232,232,232,0.14);font-weight:600;}")
+            btn.setObjectName("settingsnav")
             btn.clicked.connect(lambda _c=False, i=index: self._show_page(i))
             self._side_btns.append(btn); sl.addWidget(btn)
             self._page_ids.append(page_id)
-            page = QWidget(); pl = QVBoxLayout(page); pl.setContentsMargins(22, 18, 22, 12); pl.setSpacing(12)
-            heading = QLabel(name); heading.setStyleSheet("font-size:18px;font-weight:700;")
+            page = QWidget()
+            pl = QVBoxLayout(page)
+            pl.setContentsMargins(theme.SPACE["5"], theme.SPACE["4"], theme.SPACE["5"], theme.SPACE["4"])
+            pl.setSpacing(theme.SPACE["2"])
+            heading = QLabel(name); heading.setObjectName("settingsheading")
             head_font = heading.font()                 # large text tracks tighter (Apple §15)
             head_font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 97.0)
             heading.setFont(head_font)
@@ -601,7 +601,7 @@ class SettingsDialog(QDialog):
         scr = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         avail = scr.availableGeometry()
         h = max(420, min(580, int(avail.height() * 0.88)))
-        self.resize(640, h)
+        self.resize(theme.SETTINGS_MIN_W, h)
         self.move(avail.center().x() - self.width() // 2, avail.top() + (avail.height() - h) // 2)
 
     def showEvent(self, e):
@@ -751,26 +751,26 @@ class SettingsDialog(QDialog):
         try:
             self.normalized_hotkey = normalize(self.hotkey_text.text().strip()); parse_hotkey(self.normalized_hotkey)
         except HotkeyError as e:
-            self.hotkey_msg.setText(f"⚠ {e}"); self.hotkey_msg.setStyleSheet("color:#ff8f86;"); return
+            self.hotkey_msg.setText(f"⚠ {e}"); theme.set_style(self.hotkey_msg, f"color:{theme.DANGER};"); return
         try:
             self.normalized_clip_hotkey = normalize(self.clip_hotkey_text.text().strip())
             parse_hotkey(self.normalized_clip_hotkey)
         except HotkeyError as e:
-            self.hotkey_msg.setText(f"⚠ Clipboard hotkey: {e}"); self.hotkey_msg.setStyleSheet("color:#ff8f86;"); return
-        self.hotkey_msg.setText(""); self.hotkey_msg.setStyleSheet("")
+            self.hotkey_msg.setText(f"⚠ Clipboard hotkey: {e}"); theme.set_style(self.hotkey_msg, f"color:{theme.DANGER};"); return
+        self.hotkey_msg.setText(""); theme.set_style(self.hotkey_msg, "")
 
         used = {self.normalized_hotkey.casefold(): "the launcher",
                 self.normalized_clip_hotkey.casefold(): "clipboard history"}
         for data in self._shortcut_data():
             if not data["hotkey"]:
                 self.shortcut_msg.setText(f"⚠ Choose a hotkey for {data['name'] or data['target']}.")
-                self.shortcut_msg.setStyleSheet("color:#ff8f86;"); return
+                theme.set_style(self.shortcut_msg, f"color:{theme.DANGER};"); return
             key = data["hotkey"].casefold()
             if key in used:
                 self.shortcut_msg.setText(f"⚠ {data['hotkey']} is already used by {used[key]}.")
-                self.shortcut_msg.setStyleSheet("color:#ff8f86;"); return
+                theme.set_style(self.shortcut_msg, f"color:{theme.DANGER};"); return
             used[key] = data["name"] or "another shortcut"
-        self.shortcut_msg.setText(""); self.shortcut_msg.setStyleSheet("")
+        self.shortcut_msg.setText(""); theme.set_style(self.shortcut_msg, "")
         super().accept()
 
     def result_settings(self) -> Settings:

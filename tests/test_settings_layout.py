@@ -25,7 +25,9 @@ from pcassistant.core.settings import SettingsStore  # noqa: E402
 from pcassistant.ui.settings_dialog import (SettingsDialog, _ShortcutRow,  # noqa: E402
                                             _SnippetRow, _TriggerRow)
 
-CONTENT_WIDTH = 620 - 168 - 44          # dialog floor − sidebar − page margins
+from pcassistant.ui import theme  # noqa: E402
+
+CONTENT_WIDTH = theme.SETTINGS_MIN_W - theme.SETTINGS_SIDEBAR - 44  # dialog − sidebar − content inset
 
 
 @pytest.fixture(scope="module")
@@ -57,7 +59,7 @@ def test_all_forms_wrap_instead_of_overflowing(dlg):
 
 
 def test_dialog_never_shrinks_below_its_design_width(dlg):
-    assert dlg.minimumWidth() >= 620
+    assert dlg.minimumWidth() >= theme.SETTINGS_MIN_W
 
 
 def _row_minimum(row) -> int:

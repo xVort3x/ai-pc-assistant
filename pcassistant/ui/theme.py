@@ -37,6 +37,11 @@ SEMANTIC = {
     "--color-warning": "FOLDER",
 }
 
+# Settings window geometry (single source shared by the dialog and its layout tests).
+SETTINGS_SIDEBAR = 176
+SETTINGS_MIN_W = 640
+SETTINGS_MAX_W = 720
+
 _PALETTES = {
     "midnight": {
         "BG": "#0a0a0a", "BORDER": "#2a2a2a", "TEXT": "#f2f2f2", "MUTED": "#9a9a9a",
@@ -205,13 +210,24 @@ QToolTip {{ background: {PANEL_TOP}; color: {TEXT}; border: 1px solid {BORDER};
              border-radius: 6px; padding: 5px 8px; font-size: 11px; }}
 
 QDialog {{ background: {BG}; }}
-QDialog QLabel#muted, QDialog QLabel#path {{ color: {MUTED}; }}
-QDialog QLineEdit, QDialog QKeySequenceEdit, QDialog QComboBox, QDialog QPlainTextEdit {{ background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.10);
-         border-radius: 8px; padding: 6px 9px; selection-background-color: {SELECT}; }}
-QDialog QLineEdit:focus, QDialog QComboBox:focus {{ border-color: {ACCENT_2}; }}
+QDialog QLabel {{ font-size: {TYPE_BODY}px; }}
+QDialog QLabel#muted, QDialog QLabel#path {{ color: {MUTED}; font-size: {TYPE_CAPTION}px; }}
+QLabel#settingsheading {{ font-size: {TYPE_HEADING}px; font-weight: 600; }}
+QLabel#settingstitle {{ font-size: {TYPE_TITLE}px; font-weight: 600; }}
+QWidget#settingsside {{ background: rgba(255,255,255,0.03); }}
+QPushButton#settingsnav {{ text-align: left; padding: 0 {SPACE_3}px; border: none;
+                           border-radius: {RADIUS_ELEMENT}px; color: {TEXT};
+                           font-size: {TYPE_BODY}px; font-weight: 500; background: transparent; }}
+QPushButton#settingsnav:hover {{ background: {SURFACE_2_60}; }}
+QPushButton#settingsnav:checked {{ background: {SURFACE_2}; color: {TEXT}; font-weight: 600; }}
+QPushButton#settingsnav:focus {{ border: {FOCUS_WIDTH}px solid {ACCENT}; }}
+QDialog QLineEdit, QDialog QKeySequenceEdit, QDialog QComboBox, QDialog QPlainTextEdit {{ background: rgba(255,255,255,0.055); border: {BORDER_WIDTH}px solid rgba(255,255,255,0.10);
+         border-radius: {RADIUS_ELEMENT}px; padding: 5px 9px; font-size: {TYPE_BODY}px; selection-background-color: {SELECT}; }}
+QDialog QLineEdit, QDialog QKeySequenceEdit, QDialog QComboBox {{ min-height: 18px; max-height: 18px; }}
+QDialog QLineEdit:focus, QDialog QComboBox:focus, QDialog QKeySequenceEdit:focus, QDialog QPlainTextEdit:focus {{ border: {FOCUS_WIDTH}px solid {ACCENT}; }}
 QDialog QComboBox QAbstractItemView {{ background: {SURFACE_2}; selection-background-color: {SELECT}; }}
-QDialog QGroupBox {{ border: 1px solid {BORDER}; border-radius: 10px; margin-top: 14px; padding: 14px 12px 10px 12px; }}
-QDialog QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 6px; color: {HEADER}; font-weight: 600; background: {BG}; }}
+QDialog QGroupBox {{ border: {BORDER_WIDTH}px solid {BORDER}; border-radius: {RADIUS_CONTAINER}px; margin-top: 14px; padding: 14px 12px 10px 12px; }}
+QDialog QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 6px; color: {HEADER}; font-size: {TYPE_LABEL}px; font-weight: 600; background: {BG}; }}
 QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 15px; height: 15px; border: 1px solid rgba(255,255,255,0.20);
                          border-radius: 4px; background: rgba(255,255,255,0.045); }}
@@ -222,11 +238,12 @@ QPushButton#primary {{ background: {SELECT}; border: 1px solid {BORDER}; border-
                         padding: 7px 18px; font-weight: 600; }}
 QPushButton#primary:hover {{ background: {ACCENT_2}; }}
 QPushButton#primary:pressed {{ background: {ACCENT}; }}
-QPushButton#primary:focus {{ border: 2px solid {ACCENT}; }}
+QPushButton#primary:focus {{ border: {FOCUS_WIDTH}px solid {ACCENT}; }}
 QPushButton#secondary {{ background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.075);
                           border-radius: 8px; padding: 6px 12px; font-size: 12px; }}
 QPushButton#secondary:hover {{ background: rgba(255,255,255,0.09); }}
 QPushButton#secondary:pressed {{ background: rgba(255,255,255,0.14); }}
+QPushButton#secondary:focus, QPushButton#newnote:focus {{ border: {FOCUS_WIDTH}px solid {ACCENT}; }}
 QPushButton#newnote {{ background: {SELECT}; border: 1px solid {BORDER}; border-radius: 8px;
                         padding: 0 13px; font-size: 12px; font-weight: 600; color: {TEXT}; }}
 QPushButton#newnote:hover {{ background: {ACCENT_2}; }}
@@ -235,7 +252,7 @@ QPushButton#danger {{ background: transparent; border: 1px solid {DANGER}; borde
                        color: {DANGER}; font-weight: 600; font-size: 12px; }}
 QPushButton#danger:hover {{ background: rgba(239,91,82,0.13); }}
 QPushButton#danger:pressed {{ background: rgba(239,91,82,0.22); }}
-QPushButton#danger:focus {{ border: 2px solid {DANGER}; }}
+QPushButton#danger:focus {{ border: {FOCUS_WIDTH}px solid {DANGER}; }}
 """
 
 
@@ -243,8 +260,45 @@ def theme_ids() -> tuple[str, ...]:
     return tuple(_PALETTES)
 
 
+def _hex_rgb(value: str) -> tuple[int, int, int]:
+    h = value.strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(ch * 2 for ch in h)
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def _rgba_literal(value: str, alpha: float) -> str:
+    r, g, b = _hex_rgb(value)
+    return f"rgba({r},{g},{b},{alpha})"
+
+
 def _build_qss(palette: dict[str, str]) -> str:
-    return _QSS_TEMPLATE.format_map({**palette, "FONT": FONT, "CHECK_ICON": CHECK_ICON}).strip()
+    extras = {
+        "FONT": FONT,
+        "CHECK_ICON": CHECK_ICON,
+        "RADIUS_INNER": radius("inner"),
+        "RADIUS_ELEMENT": radius("element"),
+        "RADIUS_CONTAINER": radius("container"),
+        "RADIUS_PAGE": radius("page"),
+        "RADIUS_FULL": radius("full"),
+        "SPACE_0": space("0"),
+        "SPACE_1": space("1"),
+        "SPACE_2": space("2"),
+        "SPACE_3": space("3"),
+        "SPACE_4": space("4"),
+        "SPACE_5": space("5"),
+        "SPACE_6": space("6"),
+        "SPACE_8": space("8"),
+        "TYPE_CAPTION": type_px("caption"),
+        "TYPE_LABEL": type_px("label"),
+        "TYPE_BODY": type_px("body"),
+        "TYPE_TITLE": type_px("title"),
+        "TYPE_HEADING": type_px("heading"),
+        "BORDER_WIDTH": BORDER_WIDTH,
+        "FOCUS_WIDTH": BORDER_WIDTH * 2,
+        "SURFACE_2_60": _rgba_literal(palette["SURFACE_2"], 0.6),
+    }
+    return _QSS_TEMPLATE.format_map({**palette, **extras}).strip()
 
 
 def token(name: str) -> str:
