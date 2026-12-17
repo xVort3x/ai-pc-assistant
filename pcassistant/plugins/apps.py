@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 
+from ..core.app_classify import visible
 from ..core.models import ActionType, Kind, Result, SearchContext
 from ..core.plugin_api import Plugin
 from ..core.state import StateStore
@@ -26,6 +27,8 @@ class AppLauncherPlugin(Plugin):
         m = re.match(r"^(?:open|launch|start|run)\s+(.+)$", query.strip(), re.I)   # "open chrome" finds Chrome
         query = m.group(1) if m else query
         for e in self.index.entries():
+            if not visible((e.details or {}).get("class"), query, e.name):
+                continue
             s = fuzzy_score(query, e.name)
             if s is None:
                 continue
