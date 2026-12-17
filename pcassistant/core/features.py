@@ -108,7 +108,10 @@ def name_tier(query: str, f: Feature) -> float:
     names = [f.title.casefold()] + [k.casefold() for k in f.keywords]
     if q in names:
         return EXACT_SCORE
-    if len(q) >= 3 and any(n.startswith(q) for n in names):
+    # Only the title gets the prefix tier: "calcul" is on the way to a feature's
+    # name, while "vsc" is merely the start of somebody's keyword ("vscode") and
+    # must not outrank the app whose initials actually spell it.
+    if len(q) >= 3 and f.title.casefold().startswith(q):
         return PREFIX_SCORE
     return 0.0
 

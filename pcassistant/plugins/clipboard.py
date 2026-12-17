@@ -60,7 +60,7 @@ class ClipboardPlugin(Plugin):
             title = "No matching clipboard entries" if terms else "Clipboard history is empty"
             sub = "Copy something and it will show up here" if not terms else "Try fewer words"
             return [Result(title=title, subtitle=sub, kind=Kind.INFO, action=ActionType.NOTHING,
-                           target="clipboard:empty", score=900.0)]
+                           target="clipboard:empty", score=960.0)]
         return [self._result(e, i) for i, e in enumerate(items)]
 
     def _result(self, e: ClipItem, index: int) -> Result:
@@ -69,7 +69,7 @@ class ClipboardPlugin(Plugin):
                 title=e.text or "Clipboard image",
                 subtitle="  ·  ".join([_age(e.at), "Image", "Ctrl+Q previews it"]),
                 kind=Kind.FILE, action=ActionType.OPEN_PATH, target=e.image,
-                badge="Clipboard", score=900.0 - index * 0.01,
+                badge="Clipboard", score=960.0 - index * 0.01,
                 details={"index": index, "copied": e.at, "Path": e.image, "image": True,
                          "glyph": "image", "favorite": e.favorite, "pinned": e.pinned},
             )
@@ -81,7 +81,7 @@ class ClipboardPlugin(Plugin):
             title=_preview(e.text),
             subtitle="  ·  ".join(bits),
             kind=Kind.CLIPBOARD, action=ActionType.COPY_TEXT, target=e.text,
-            badge="Clipboard", score=900.0 - index * 0.01,
+            badge="Clipboard", score=960.0 - index * 0.01,
             details={"index": index, "copied": e.at, "favorite": e.favorite, "pinned": e.pinned},
         )
 

@@ -200,7 +200,8 @@ class HelpPanel(QWidget):
     MARGINS = 44                   # 22 px on each side
 
     def __init__(self):
-        super().__init__(None, Qt.WindowType.FramelessWindowHint)   # independent top-level window
+        super().__init__(None, Qt.WindowType.FramelessWindowHint
+                         | Qt.WindowType.WindowDoesNotAcceptFocus)   # independent top-level window
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Help — AI PC Assistant")
         self.setStyleSheet(theme.QSS)
