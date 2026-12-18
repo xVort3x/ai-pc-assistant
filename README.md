@@ -259,6 +259,11 @@ browser · `/text <words>` searches inside documents.
 (about 70 cases including `a.txt.exe`, `evil.exe.` , `SETUP.EXE`, spoofed `source_plugin`, `ms-msdt:`),
 launch plans are tested per file type, and the offscreen UI tests drive real key presses.
 
+The full suite is **1119 tests** (`.venv\Scripts\python.exe -m pytest tests`, all passing). The final
+run and evidence map are in `docs/qa/final.md`; the golden visual matrix (600/820 px, 100%/200%,
+midnight/light, results/settings, plus motion off) is in `docs/qa/golden/index.html` and regenerates
+with `.venv\Scripts\python.exe tools\capture_launcher.py`.
+
 ## Install it as an app (.lnk)
 
 ```powershell

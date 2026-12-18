@@ -37,6 +37,31 @@ def _fresh_own_index(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("AIPC_INDEX_DB", str(tmp_path_factory.mktemp("ownindex") / "index.db"))
 
 
+@pytest.fixture(autouse=True)
+def _drop_test_widgets():
+    """Close and delete every top-level widget after each test.
+
+    A test that shows a LauncherWindow leaves ~2 000 child widgets alive; Qt re-polishes
+    every one of them on each ``theme.apply_theme`` call, so without this cleanup the
+    suite's later theme switches get slower and slower (full run took hours instead of
+    minutes).
+    """
+    yield
+    try:
+        from PySide6.QtWidgets import QApplication
+    except Exception:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent
+    app = QApplication.instance()
+    if app is None:
+        return
+    for w in QApplication.topLevelWidgets():
+        w.close()
+        w.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    app.processEvents()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _qt_cleanup():
     yield

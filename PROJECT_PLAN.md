@@ -196,9 +196,23 @@ Canvas/Modes specs. Not built until 1–5 are used daily.
 | 7 | `.lnk` installer + icon | Done |
 | 7 | Rust core (`hl_code`) with Python fallback | Done |
 | 6 | Providers, extensions, chains | Deferred |
+| 8 | Deterministic `.exe` classification with cached provenance | Done |
+| 8 | Cached model fallback for uncertain entries | Done |
+| 8 | Helper/system entries hidden from fuzzy search, exact-name launch kept | Done |
+| 8 | Unique feature glyphs in launcher rows | Done |
+| 8 | Notes shown once | Done |
+| 8 | astryx-vocabulary tokens + premium launcher surfaces | Done |
+| 8 | Apple-design Settings, token-only | Done |
+| 8 | Motion audit with reduced-motion collapse | Done |
+| 8 | Break-UI before/after with permanent worst-case tests | Done |
+| 8 | Launcher research, dated and applied | Done |
+| 8 | Memory architecture cleanup + docs index | Done |
+| 8 | Golden visual matrix at 600/820, 100/200%, dark/light | Done |
+| 8 | No regression: full suite green | Done (`docs/qa/final.md`: 1119 passed, 0 failed) |
 
-Evidence for the current overhaul is indexed in `docs/INDEX.md`: the full-suite baseline, break-UI
-before/after, motion audit, memory audit, astryx mapping and launcher research.
+Evidence for the current overhaul is indexed in `docs/INDEX.md`: the full-suite baseline and
+final run, break-UI before/after, motion audit, memory audit, astryx mapping, golden matrix
+(`docs/qa/golden/index.html`) and launcher research.
 
 ## 8 · Decision log
 

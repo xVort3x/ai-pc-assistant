@@ -46,7 +46,8 @@ def test_box_overshoots_before_settling():
 
 
 def test_radius_is_a_bubble_while_small():
-    assert sb.bubble_radius(460, 184, 1.0) == pytest.approx(16.0)
+    from pcassistant.ui import theme
+    assert sb.bubble_radius(460, 184, 1.0) == pytest.approx(float(theme.PANEL_RADIUS))
     assert sb.bubble_radius(396, 158, 0.0) > 60
 
 

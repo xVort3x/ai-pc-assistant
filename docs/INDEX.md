@@ -16,5 +16,7 @@ A new doc gets a row in the same change that adds it.
 | `docs/qa/break-ui-post.md` | Hostile-row paint findings after the redesign; open P0/P1 count | Before shipping a row-painter change |
 | `docs/qa/motion-audit.md` | Every animation, its duration and its reduced-motion behaviour | Before adding or changing motion |
 | `docs/qa/memory-audit.md` | The docs/memory architecture, scored before and after | When deciding where a new fact belongs |
+| `docs/qa/final.md` | Final QA: full-suite result, shot list, break-UI, classification metric, test count | When checking the overhaul's closing evidence |
+| `docs/qa/golden/index.html` | Golden visual matrix gallery (17 frames: 600/820 × 100%/200% × midnight/light × results/settings + motion off) | When reviewing a visual change before shipping |
 | `docs/digup-integration.md` | DigUp integration notes | Before touching the dig-up path |
 | `docs/qa/archive/` | Old pytest logs and scratch fix scripts, kept for history and excluded from the index-completeness check | Only when digging into an old run |
