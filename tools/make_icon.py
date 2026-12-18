@@ -1,6 +1,6 @@
 """Build assets/app.ico: from a source image, or the app mark when there is none.
 
-    .venv\\Scripts\\python.exe tools\\make_icon.py                      # the drawn mark (fallback)
+    .venv\\Scripts\\python.exe tools\\make_icon.py                      # the drawn mark (the launcher logo)
     .venv\\Scripts\\python.exe tools\\make_icon.py "C:\\path\\flux icon.ico"   # the final icon
 
 A source image is resampled into the sizes Windows actually asks for (16 for the title
@@ -24,7 +24,7 @@ from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt  # noqa: E402
 from PySide6.QtGui import QImage, QPainter  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from pcassistant.ui import icons  # noqa: E402
+from pcassistant.ui import icons, theme  # noqa: E402
 
 SIZES = (16, 24, 32, 48, 64, 128, 256)
 
@@ -45,7 +45,8 @@ def mark_png(size: int) -> bytes:
     p = QPainter(image)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     p.scale(size / 24.0, size / 24.0)
-    icons._draw("mark_tile", p, icons.QColor("#7aa2ff"))
+    # the tile's accent is the launcher's default theme, so the icon keeps matching the UI mark
+    icons._draw("mark_tile", p, theme.qcolor("ACCENT"))
     p.end()
     return _png(image)
 
@@ -92,10 +93,8 @@ def main(argv: list[str]) -> int:
         out = build_ico(assets / "app.ico", images)
         print(f"wrote {out} from {src.name} ({len(images)} sizes); master kept as {keep.name}")
         return 0
-    # No source: draw the mark, but never overwrite the final icon with it.
-    final = assets / "app.ico"
-    out = build_ico(final if not final.exists() else assets / "app-fallback.ico",
-                    [(size, mark_png(size)) for size in SIZES])
+    # No source: the drawn mark is the brand, so it owns the final icon outright.
+    out = build_ico(assets / "app.ico", [(size, mark_png(size)) for size in SIZES])
     print(f"wrote {out} ({len(SIZES)} sizes)")
     return 0
 
